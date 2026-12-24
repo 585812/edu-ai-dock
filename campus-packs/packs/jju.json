@@ -3,7 +3,7 @@
   "id": "jju",
   "name": "九江学院",
   "description": "通过九江学院教务系统原生登录（RSA 加密密码，图形验证码自动识别并重试），可同步学期课表、查询历年成绩与考试安排。",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "maintainer": "Mineocean",
   "category": "school",
   "fields": [
@@ -44,13 +44,18 @@
     "rsaPwd": "fn(pwd, modulus, exponent) { let m = hexEncode(base64DecodeBytes(modulus)); let e = hexEncode(base64DecodeBytes(exponent)); let hi = indexOf('89abcdef', charAt(m, 0)) >= 0; let n = len(m) == 258 ? m : (hi ? '00' + m : m); let prefix = len(n) == 258 ? '30819f300d06092a864886f70d010101050003818d00308189028181' : '30819e300d06092a864886f70d010101050003818c00308188028180'; rsaEncrypt(pwd, hexDecodeBytes(prefix + n + '0203' + e)) }",
     "weekStart": "fn(w) { regexFirst(pick(w, ['rq']) + ' ' + pick(w, ['zcrq']), '[0-9]{4}-[0-9]{2}-[0-9]{2}', 0) }",
     "firstWeek": "fn(data) { let weeks = filter(data, fn(w) { pick(w, ['zs', 'zsmc']) == '1' }); len(weeks) == 1 ? weekStart(weeks[0]) : '' }",
-    "hasCalendar": "fn(data) { indexOf(trim(str(data)), '[') == 0 && len(data) > 0 && len(pick(data[0], ['rq', 'zcrq'])) > 0 && len(firstWeek(data)) > 0 }",
+    "hasCalendar": "fn(data) { let rows = listRows(data); len(rows) > 0 && len(firstWeek(rows)) > 0 }",
     "lastWeekEnd": "fn(data) { let last = data[len(data) - 1]; let dates = regexAll(pick(last, ['rq', 'zcrq']), '[0-9]{4}-[0-9]{2}-[0-9]{2}', 0); len(dates) == 2 ? dates[1] : '' }",
     "courseSections": "fn(r) { let s = replace(replace(pick(r, ['jcs']), '第', ''), '节', ''); len(regexFirst(s, '^[0-9]+$', 0)) > 0 ? sections(s + '-' + s, '') : sections(s, '') }",
     "courseWeeks": "fn(r) { weekRanges(replace(pick(r, ['zcd']), '第', '')) }",
     "sectionLimit": "10",
-    "recordTotal": "fn(data) { pick(data, ['totalResult', 'totalresult']) }",
-    "validRecords": "fn(data, limit) { let n = recordTotal(data); len(regexFirst(n, '^[0-9]+$', 0)) > 0 && int(n) <= limit && indexOf(trim(str(data['items'])), '[') == 0 && (int(n) == 0 ? len(data['items']) == 0 : len(data['items']) > 0) }"
+    "recordTotal": "fn(data) { let n = pick(data, ['totalResult', 'totalresult', 'totalCount']); len(regexFirst(n, '^[0-9]{1,9}$', 0)) > 0 ? int(n) : 0 }",
+    "validRecords": "fn(data, limit) { isObject(data) && indexOf(trim(str(data['items'])), '[') == 0 && recordTotal(data) <= limit }",
+    "isObject": "fn(x) { indexOf(trim(str(x)), '{') == 0 && len(largestRows([x])) > 0 }",
+    "listRows": "fn(x) { indexOf(trim(str(x)), '[') == 0 ? largestRows(x) : [] }",
+    "examTime": "fn(r) {\n  let s = pick(r, ['kssj', 'ksqssj']) + ' ' + pick(r, ['ksjssj']);\n  let date = regexFirst(s, '[0-9]{4}-[0-9]{2}-[0-9]{2}', 0);\n  let times = regexAll(s, '(?<![0-9:])([01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9])', 0);\n  len(date) > 0 && len(times) == 2 ? date + ' ' + padStart(times[0], 5, '0') + '-' + padStart(times[1], 5, '0') : ''\n}",
+    "inputTag": "fn(html, key) { regexFirst(html, \"(?i)<input\\\\s+[^>]*?\\\\bid\\\\s*=\\\\s*[\\\"']\" + key + \"[\\\"'][^>]*>\", 0) }",
+    "loginForm": "fn(html) { len(inputTag(html, 'csrftoken')) > 0 && len(inputTag(html, 'yhm')) > 0 }"
   },
   "prepare": [
     {
@@ -82,15 +87,15 @@
       "outputs": [
         [
           "semesterStartDate",
-          "httpStatus == 200 && hasCalendar(body) ? firstWeek(body) : ''"
+          "httpStatus == 200 && hasCalendar(body) ? firstWeek(listRows(body)) : ''"
         ],
         [
           "weekCount",
-          "httpStatus == 200 && hasCalendar(body) ? len(body) : null"
+          "httpStatus == 200 && hasCalendar(body) ? len(listRows(body)) : 20"
         ],
         [
           "semesterEndDate",
-          "httpStatus == 200 && hasCalendar(body) ? lastWeekEnd(body) : ''"
+          "httpStatus == 200 && hasCalendar(body) ? lastWeekEnd(listRows(body)) : ''"
         ]
       ]
     }
@@ -126,11 +131,11 @@
       "once": true,
       "probe": false,
       "mergeAdjacent": true,
-      "totalWeeks": "int(weekCount)",
+      "totalWeeks": "let n = trim(str(weekCount)); len(regexFirst(n, '^[0-9]{1,2}$', 0)) > 0 && int(n) > 0 ? int(n) : 20",
       "term": "termName",
       "maxSections": "sectionLimit",
       "startDate": "trim(str(semesterStartDate))",
-      "rows": "let items = body['kbList'];\nlet valid = filter(items, fn(r) {\n  let slots = courseSections(r);\n  len(pick(r, ['kcmc'])) > 0 && len(regexFirst(pick(r, ['xqj']), '^[1-7]$', 0)) > 0 && slots != null && slots[1] <= sectionLimit && len(courseWeeks(r)) > 0\n});\nlet checked = len(items) == 0 || len(valid) > 0 ? valid : null;\nmap(checked, fn(r) { {'course': r, 'sections': courseSections(r), 'weeks': courseWeeks(r)} })",
+      "rows": "let items = isObject(body) ? listRows(body['kbList']) : [];\nlet valid = filter(items, fn(r) {\n  let slots = courseSections(r);\n  len(pick(r, ['kcmc'])) > 0 && len(regexFirst(pick(r, ['xqj']), '^[1-7]$', 0)) > 0 && slots != null && slots[1] <= sectionLimit && len(courseWeeks(r)) > 0\n});\nmap(valid, fn(r) { {'course': r, 'sections': courseSections(r), 'weeks': courseWeeks(r)} })",
       "row": {
         "name": "trim(str(pick(row['course'], ['kcmc'])))",
         "code": "trim(str(pick(row['course'], ['kcbh', 'kch', 'kcbm'])))",
@@ -183,7 +188,7 @@
         ],
         "acceptHttpError": true
       },
-      "rows": "body['items']",
+      "rows": "isObject(body) ? listRows(body['items']) : []",
       "rowTitle": "pick(row, ['kcmc', 'kch'])",
       "columns": [
         {
@@ -219,11 +224,11 @@
       ],
       "pagination": {
         "size": 15,
-        "total": "int(recordTotal(body))",
+        "total": "recordTotal(body)",
         "maxPages": 100
       },
       "check": "validRecords(body, pageSize * 100)",
-      "message": "let n = recordTotal(body); len(regexFirst(n, '^[0-9]+$', 0)) > 0 && int(n) > pageSize * 100 ? '成绩记录超过查询上限，无法完整显示。' : '成绩查询失败，请检查教务系统是否可用。'"
+      "message": "recordTotal(body) > pageSize * 100 ? '成绩记录超过查询上限，无法完整显示。' : '成绩查询失败，请检查教务系统是否可用。'"
     },
     {
       "id": "exams",
@@ -266,7 +271,7 @@
           "Referer": "jwBase + '/kwgl/kscx_cxXsksxxIndex.html?gnmkdm=N358105'"
         }
       },
-      "rows": "body['items']",
+      "rows": "isObject(body) ? listRows(body['items']) : []",
       "rowTitle": "pick(row, ['kcmc', 'ksmc'])",
       "columns": [
         {
@@ -276,7 +281,7 @@
         },
         {
           "label": "时间",
-          "expr": "pick(row, ['kssj', 'ksqssj'])",
+          "expr": "examTime(row)",
           "key": "time"
         },
         {
@@ -285,8 +290,13 @@
           "key": "location"
         },
         {
+          "label": "座位号",
+          "expr": "pick(row, ['zwh', 'zwxh'])",
+          "key": "seat"
+        },
+        {
           "label": "备注",
-          "expr": "pick(row, ['ksbz'])",
+          "expr": "let note = pick(row, ['ksbz']); len(examTime(row)) > 0 ? note : (len(note) > 0 ? note + '，' : '') + '考试时间未安排'",
           "key": "note"
         },
         {
@@ -297,11 +307,11 @@
       ],
       "pagination": {
         "size": 15,
-        "total": "int(recordTotal(body))",
+        "total": "recordTotal(body)",
         "maxPages": 100
       },
       "check": "validRecords(body, pageSize * 100)",
-      "message": "let n = recordTotal(body); len(regexFirst(n, '^[0-9]+$', 0)) > 0 && int(n) > pageSize * 100 ? '考试记录超过查询上限，无法完整显示。' : '考试查询失败，请检查教务系统是否可用。'"
+      "message": "recordTotal(body) > pageSize * 100 ? '考试记录超过查询上限，无法完整显示。' : '考试查询失败，请检查教务系统是否可用。'"
     }
   ],
   "captcha_models": {
@@ -396,12 +406,12 @@
             "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
           }
         },
-        "check": "contains(body, 'id=\"csrftoken\"') && contains(body, 'id=\"yhm\"')",
+        "check": "loginForm(body)",
         "error": "教务登录页加载失败，请检查网络或教务系统地址",
         "outputs": [
           [
             "jwCsrf",
-            "regexFirst(regexFirst(body, '<input[^>]*id=\"csrftoken\"[^>]*>', 0), 'value=\"([^\"]*)\"', 1)"
+            "regexFirst(inputTag(body, 'csrftoken'), \"(?i)\\\\svalue\\\\s*=\\\\s*[\\\"']([^\\\"']*)[\\\"']\", 1)"
           ]
         ]
       },
@@ -499,10 +509,10 @@
       }
     ],
     "success": "contains(finalUrl, 'index_initMenu') || contains(body, 'index_initMenu')",
-    "message": "let m = trim(stripTags(regexFirst(body, 'id\\s*=\\s*\"tips\"[^>]*>([\\s\\S]*?)</p>', 1))); len(m) > 0 ? m : (contains(body, '密码错误') || contains(body, '用户名或密码') ? '用户名或密码错误' : (contains(body, '验证码') ? '验证码错误' : ''))",
+    "message": "let m = trim(stripTags(regexFirst(body, \"(?i)\\\\sid\\\\s*=\\\\s*[\\\"']tips[\\\"'][^>]*>([\\\\s\\\\S]*?)</p>\", 1))); len(m) > 0 ? m : (contains(body, '密码错误') || contains(body, '用户名或密码') ? '用户名或密码错误' : (contains(body, '验证码') ? '验证码错误' : ''))",
     "stop": "contains(body, '用户名或密码不正确') || contains(body, '用户名或密码错误') || contains(body, '密码错误') || contains(body, '密码不正确') || contains(body, '用户名不存在') || contains(body, '用户不存在') || contains(body, '账号不存在') || contains(body, '锁定') || contains(body, '冻结') || contains(body, '禁用') || contains(body, '停用') || contains(body, '注销') || contains(body, '账号异常') || contains(body, '密码已过期') || contains(body, '密码过期')",
     "error": "教务登录失败：请检查学号/工号与密码是否正确，或稍后重试（验证码会自动识别并重试）",
     "sessionTtlMinutes": 15,
-    "sessionExpired": "httpStatus == 401 || contains(finalUrl, 'login_slogin') || (contains(body, 'id=\"yhm\"') && contains(body, 'id=\"csrftoken\"'))"
+    "sessionExpired": "httpStatus == 401 || contains(finalUrl, 'login_slogin') || loginForm(body)"
   }
 }
