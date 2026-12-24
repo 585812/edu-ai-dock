@@ -808,14 +808,14 @@
     {
       "id": "xisu",
       "name": "西安外国语大学",
-      "description": "西安外国语大学教务系统（树维 EAMS）适配：点「前往获取」打开教务 SSO 入口，服务器自动跳转带 service 的统一身份认证，登录成功后直接回到教务首页；点「导入」回填教务 Cookie，即可同步整学期课表，并查询成绩、考试安排与学分完成情况。",
-      "version": "1.3.1",
+      "description": "西安外国语大学教务系统（树维 EAMS）适配：填写学工号与统一身份认证密码，自动完成 CAS 跳转登录，无需手动复制 Cookie，即可同步整学期课表（已自动剔除停课记录并扣除停课周次），并查询成绩、考试安排与学分完成情况。课表同步课程与节次，具体作息（各节次起止时间）请参照教务系统公布的时间表。",
+      "version": "1.4.1",
       "maintainer": "dkgangge",
       "category": "school",
       "capabilities": [
         {
           "id": "timetable",
-          "title": "学期课表"
+          "title": "学期课表（作息参照教务系统）"
         },
         {
           "id": "grades",
@@ -961,6 +961,48 @@
         }
       ],
       "path": "packs/tyut.json"
+    },
+    {
+      "id": "gxnrvtc",
+      "name": "广西自然资源职业技术学院教务",
+      "description": "广西自然资源职业技术学院统一身份认证 + 正方教务 V9：学号密码自动登录，自动推断当前学年学期并按校历同步学期课表，支持全学期成绩查询。",
+      "version": "1.0.0",
+      "maintainer": "NexioSchedule",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        }
+      ],
+      "path": "packs/gxnrvtc.json"
+    },
+    {
+      "id": "sdju",
+      "name": "上海电机学院教务",
+      "description": "上海电机学院教务系统（树维 EAMS）：点击「前往获取」完成统一身份认证登录并导入 Cookie，自动推断当前学年学期并同步整学期课表（含校历与作息时间），支持全部学期成绩查询与考试安排查询。",
+      "version": "1.0.0",
+      "maintainer": "585812",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/sdju.json"
     },
     {
       "id": "jju",
