@@ -69,7 +69,7 @@
         ],
         "acceptHttpError": true
       },
-      "check": "len(body)>0 && len(regexFirst(str(body[0]['zcrq']), '\\d{4}-\\d{2}-\\d{2}', 0))>0",
+      "check": "regexFirst(trim(str(body)), '^\\[\\s*\\{', 0) != '' && len(body) > 0 && len(regexFirst(str(body[0]['zcrq']), '\\d{4}-\\d{2}-\\d{2}', 0)) > 0",
       "error": "校历信息获取失败：请检查教务登录状态后重试",
       "outputs": [
         [
