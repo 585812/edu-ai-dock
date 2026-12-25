@@ -1049,6 +1049,29 @@
         }
       ],
       "path": "packs/jju.json"
+    },
+    {
+      "id": "cug",
+      "name": "中国地质大学（武汉）本科教务",
+      "description": "中国地质大学（武汉）本科教务（正方 jwglxt）：点击 Cookie 的「前往获取」，在统一身份认证登录后导入，自动同步当前学期课表，并查询全学期成绩与当前学期考试安排。",
+      "version": "1.0.0",
+      "maintainer": "bifishing",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/cug.json"
     }
   ]
 }
