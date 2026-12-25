@@ -1095,6 +1095,29 @@
         }
       ],
       "path": "packs/ecjtu.json"
+    },
+    {
+      "id": "wmu",
+      "name": "温州医科大学",
+      "description": "通过校园统一身份认证进入正方新教务，导入教务站点 Cookie 后同步课表、查询历年成绩和本学期考试。会话过期后需重新登录。",
+      "version": "1.0.0",
+      "maintainer": "Huaian424",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/wmu.json"
     }
   ]
 }
