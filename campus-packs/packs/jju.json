@@ -49,11 +49,11 @@
     "courseSections": "fn(r) { let s = replace(replace(pick(r, ['jcs']), '第', ''), '节', ''); len(regexFirst(s, '^[0-9]+$', 0)) > 0 ? sections(s + '-' + s, '') : sections(s, '') }",
     "courseWeeks": "fn(r) { weekRanges(replace(pick(r, ['zcd']), '第', '')) }",
     "sectionLimit": "10",
-    "recordTotal": "fn(data) { let n = pick(data, ['totalResult', 'totalresult', 'totalCount']); len(regexFirst(n, '^[0-9]{1,9}$', 0)) > 0 ? int(n) : 0 }",
+    "recordTotal": "fn(data) { let n = trim(str(pick(data, ['totalResult', 'totalresult', 'totalCount']))); len(regexFirst(n, '^[0-9]{1,9}$', 0)) > 0 ? int(n) : 0 }",
     "validRecords": "fn(data, limit) { isObject(data) && indexOf(trim(str(data['items'])), '[') == 0 && recordTotal(data) <= limit }",
     "isObject": "fn(x) { indexOf(trim(str(x)), '{') == 0 && len(largestRows([x])) > 0 }",
     "listRows": "fn(x) { indexOf(trim(str(x)), '[') == 0 ? largestRows(x) : [] }",
-    "examTime": "fn(r) {\n  let s = pick(r, ['kssj', 'ksqssj']) + ' ' + pick(r, ['ksjssj']);\n  let date = regexFirst(s, '[0-9]{4}-[0-9]{2}-[0-9]{2}', 0);\n  let times = regexAll(s, '(?<![0-9:])([01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9])', 0);\n  len(date) > 0 && len(times) == 2 ? date + ' ' + padStart(times[0], 5, '0') + '-' + padStart(times[1], 5, '0') : ''\n}",
+    "examTime": "fn(r) {\n  let s = str(pick(r, ['kssj', 'ksqssj'])) + ' ' + str(pick(r, ['ksjssj']));\n  let date = regexFirst(s, '[0-9]{4}-[0-9]{2}-[0-9]{2}', 0);\n  let times = regexAll(s, '(?<![0-9:])([01]?[0-9]|2[0-3]):[0-5][0-9](?![0-9])', 0);\n  len(date) > 0 && len(times) >= 2 ? date + ' ' + padStart(times[0], 5, '0') + '-' + padStart(times[1], 5, '0') : ''\n}",
     "inputTag": "fn(html, key) { regexFirst(html, \"(?i)<input\\\\s+[^>]*?\\\\bid\\\\s*=\\\\s*[\\\"']\" + key + \"[\\\"'][^>]*>\", 0) }",
     "loginForm": "fn(html) { len(inputTag(html, 'csrftoken')) > 0 && len(inputTag(html, 'yhm')) > 0 }"
   },
@@ -135,7 +135,7 @@
       "term": "termName",
       "maxSections": "sectionLimit",
       "startDate": "trim(str(semesterStartDate))",
-      "rows": "let items = isObject(body) ? listRows(body['kbList']) : [];\nlet valid = filter(items, fn(r) {\n  let slots = courseSections(r);\n  len(pick(r, ['kcmc'])) > 0 && len(regexFirst(pick(r, ['xqj']), '^[1-7]$', 0)) > 0 && slots != null && slots[1] <= sectionLimit && len(courseWeeks(r)) > 0\n});\nmap(valid, fn(r) { {'course': r, 'sections': courseSections(r), 'weeks': courseWeeks(r)} })",
+      "rows": "let items = isObject(body) ? listRows(body['kbList']) : [];\nlet valid = filter(items, fn(r) {\n  let slots = courseSections(r);\n  len(trim(str(pick(r, ['kcmc'])))) > 0 && len(regexFirst(trim(str(pick(r, ['xqj']))), '^[1-7]$', 0)) > 0 && slots != null && slots[0] >= 1 && slots[1] >= slots[0] && slots[1] <= sectionLimit && len(courseWeeks(r)) > 0\n});\nmap(valid, fn(r) { {'course': r, 'sections': courseSections(r), 'weeks': courseWeeks(r)} })",
       "row": {
         "name": "trim(str(pick(row['course'], ['kcmc'])))",
         "code": "trim(str(pick(row['course'], ['kcbh', 'kch', 'kcbm'])))",
@@ -486,11 +486,7 @@
             ],
             [
               "yhm",
-              "trim(username)"
-            ],
-            [
-              "mm",
-              "jwPwd"
+              "username"
             ],
             [
               "mm",
