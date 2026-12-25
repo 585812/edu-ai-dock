@@ -27,9 +27,9 @@
     {
       "id": "kingosoft_web",
       "name": "青果教务（网页版）",
-      "description": "青果教务网页版通用适配：在内嵌网页登录并导入 Cookie，自动推断学年学期，同步学期课表并查询成绩。",
-      "version": "1.0.0",
-      "maintainer": "NexioSchedule",
+      "description": "青果教务网页版通用适配：在内嵌网页登录并导入 Cookie，自动推断学年学期，同步学期课表并查询成绩与考试安排。",
+      "version": "1.1.0",
+      "maintainer": "ZenithLiteAura",
       "category": "tool",
       "capabilities": [
         {
@@ -39,6 +39,10 @@
         {
           "id": "grades",
           "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
         }
       ],
       "path": "packs/kingosoft_web.json"
