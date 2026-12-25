@@ -27,9 +27,9 @@
     {
       "id": "kingosoft_web",
       "name": "青果教务（网页版）",
-      "description": "青果教务网页版通用适配：在内嵌网页登录并导入 Cookie，自动推断学年学期，同步学期课表并查询成绩与考试安排。",
-      "version": "1.1.0",
-      "maintainer": "ZenithLiteAura",
+      "description": "青果教务网页版通用适配：在内嵌网页登录并导入 Cookie，自动推断学年学期，同步学期课表并查询成绩。",
+      "version": "1.0.0",
+      "maintainer": "NexioSchedule",
       "category": "tool",
       "capabilities": [
         {
@@ -39,10 +39,6 @@
         {
           "id": "grades",
           "title": "成绩查询"
-        },
-        {
-          "id": "exams",
-          "title": "考试安排"
         }
       ],
       "path": "packs/kingosoft_web.json"
@@ -1143,11 +1139,11 @@
       "path": "packs/wmu.json"
     },
     {
-      "id": "cupk",
-      "name": "中国石油大学（北京）克拉玛依校区",
-      "description": "中国石油大学（北京）克拉玛依校区 EAMS 教务：在「前往获取」中通过学校统一身份认证登录后导入教务 Cookie，可同步学期课表、查询成绩与考试安排。",
+      "id": "guit",
+      "name": "桂林信息科技学院",
+      "description": "桂林信息科技学院学分制教学管理系统：学号密码自动登录（内置 CNN 识别图形验证码），自动推断当前学期并同步学期课表，查询历年成绩。",
       "version": "1.0.0",
-      "maintainer": "NexioSchedule",
+      "maintainer": "CMCCWcnmb",
       "category": "school",
       "capabilities": [
         {
@@ -1157,13 +1153,9 @@
         {
           "id": "grades",
           "title": "成绩查询"
-        },
-        {
-          "id": "exams",
-          "title": "考试安排"
         }
       ],
-      "path": "packs/cupk.json"
+      "path": "packs/guit.json"
     }
   ]
 }
