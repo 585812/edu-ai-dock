@@ -31,7 +31,7 @@
     "termId": "let f = trim(str(fallbackTerm)); len(f) > 0 ? f : (len(trim(str(pageTerm))) > 0 ? trim(str(pageTerm)) : inferredTerm)",
     "prevTerm": "fn(t) { let y = int(substring(t, 0, 4)); let s = substring(t, 4, 6); s == '01' ? str((y - 1) * 100 + 2) : (s == '03' ? str((y - 1) * 100 + 2) : str(y * 100 + 1)) }",
     "nextTerm": "fn(t) { let y = int(substring(t, 0, 4)); let s = substring(t, 4, 6); s == '01' ? str(y * 100 + 2) : (s == '02' ? str((y + 1) * 100 + 1) : str(y * 100 + 1)) }",
-    "fallbackTerms": "[{ fallbackTerm: prevTerm(termId) }, { fallbackTerm: prevTerm(prevTerm(termId)) }, { fallbackTerm: nextTerm(termId) }]"
+    "fallbackTerms": "[{'fallbackTerm': prevTerm(termId)}, {'fallbackTerm': prevTerm(prevTerm(termId))}, {'fallbackTerm': nextTerm(termId)}]"
   },
   "prepare": [
     {
@@ -44,16 +44,18 @@
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "origin + '/new/student/xsgrkb/week.page'"
         },
-        "raw": true
+        "raw": true,
+        "acceptHttpError": true
       },
-      "check": "contains(body, 'xnxqdm')",
+      "check": "httpStatus == 200 && contains(body, 'xnxqdm')",
       "error": "教务会话已失效：请重新登录教务后复制 Cookie",
       "outputs": [
         [
           "pageTerm",
-          "let s = regexFirst(body, \"(?is)<select[^>]*xnxqdm[^>]*>([\\s\\S]*?)</select>\", 1); let a = regexFirst(s, \"(?is)<option[^>]*value='([0-9]{6})'[^>]*selected\", 1); len(a) > 0 ? a : regexFirst(s, \"(?is)<option[^>]*selected[^>]*value='([0-9]{6})'\", 1)"
+          "let s = regexFirst(body, \"(?is)<select[^>]*xnxqdm[^>]*>([\\\\s\\\\S]*?)</select>\", 1); let a = regexFirst(s, \"(?is)<option[^>]*value\\\\s*=\\\\s*[\\\"']([0-9]{6})[\\\"'][^>]*selected\", 1); len(a) > 0 ? a : regexFirst(s, \"(?is)<option[^>]*selected[^>]*value\\\\s*=\\\\s*[\\\"']([0-9]{6})[\\\"']\", 1)"
         ]
-      ]
+      ],
+      "message": "(contains(body, '用户登录') || contains(body, '统一身份认证') || httpStatus == 401 || httpStatus == 403) ? '教务会话已失效：请重新登录教务后复制 Cookie' : ''"
     },
     {
       "request": {
@@ -77,7 +79,7 @@
           ]
         ]
       },
-      "check": "pick(body[0], ['rq']) != ''",
+      "check": "httpStatus == 200 && pick(body[0], ['rq']) != ''",
       "error": "教务校历查询失败：请确认教务会话有效并重试",
       "outputs": [
         [
@@ -123,7 +125,7 @@
       "startDate": "startDate",
       "maxSections": "14",
       "timeSlots": "['08:00-08:45', '08:46-09:30', '10:00-10:45', '10:46-11:30', '13:30-14:15', '14:16-15:00', '15:30-16:15', '16:16-17:00', '17:30-18:15', '18:16-19:00', '19:30-20:15', '20:16-21:00', '11:45-12:30', '12:31-13:15']",
-      "rows": "filter(flatMap(largestRows(body), fn(r) { let loc2 = trim(str(pick(r, ['jxcdmc2']))); let base = { kcmc: trim(str(pick(r, ['kcmc']))), kcrwdm: pick(r, ['kcrwdm']), kcbh: pick(r, ['kcbh']), jxbdm: pick(r, ['jxbdm']), teaxms: trim(str(pick(r, ['teaxms', 'teaxm', 'pkr']))), xq: pick(r, ['xq']), ps: pick(r, ['ps']), pe: pick(r, ['pe']), zc: trim(str(pick(r, ['zc']))), jxcdmc: trim(str(pick(r, ['jxcdmc']))), bz: trim(str(pick(r, ['bz']))) }; len(loc2) > 0 ? flatMap(split(loc2, ','), fn(pair) { let room = trim(regexFirst(trim(pair), '^(.*)-([0-9]+)$', 1)); let wk = trim(regexFirst(trim(pair), '^(.*)-([0-9]+)$', 2)); len(wk) > 0 ? [{ kcmc: base['kcmc'], kcrwdm: base['kcrwdm'], kcbh: base['kcbh'], jxbdm: base['jxbdm'], teaxms: base['teaxms'], xq: base['xq'], ps: base['ps'], pe: base['pe'], zc: wk, jxcdmc: room, bz: base['bz'] }] : [] }) : [base] }), fn(r) { len(str(r['kcmc'])) > 0 && len(str(r['zc'])) > 0 && regexFirst(str(r['xq']), '^[1-7]$', 0) != '' && len(str(r['ps'])) > 0 && len(str(r['pe'])) > 0 })",
+      "rows": "filter(flatMap(largestRows(body), fn(r) { let loc2 = trim(str(pick(r, ['jxcdmc2']))); let base = { kcmc: trim(str(pick(r, ['kcmc']))), kcrwdm: pick(r, ['kcrwdm']), kcbh: pick(r, ['kcbh']), jxbdm: pick(r, ['jxbdm']), teaxms: trim(str(pick(r, ['teaxms', 'teaxm', 'pkr']))), xq: pick(r, ['xq']), ps: pick(r, ['ps']), pe: pick(r, ['pe']), zc: trim(str(pick(r, ['zc']))), jxcdmc: trim(str(pick(r, ['jxcdmc']))), bz: trim(str(pick(r, ['bz']))) }; let pairs = flatMap(split(replace(loc2, '，', ','), ','), fn(pair) { let t = trim(pair); let room = trim(regexFirst(t, '^(.+)-([0-9]+)周?$', 1)); let wk = trim(regexFirst(t, '^(.+)-([0-9]+)周?$', 2)); len(wk) > 0 ? [{ kcmc: base['kcmc'], kcrwdm: base['kcrwdm'], kcbh: base['kcbh'], jxbdm: base['jxbdm'], teaxms: base['teaxms'], xq: base['xq'], ps: base['ps'], pe: base['pe'], zc: wk, jxcdmc: room, bz: base['bz'] }] : [] }); len(loc2) > 0 && len(pairs) > 0 ? pairs : [base] }), fn(r) { let sec = sections('', str(r['ps']) + '-' + str(r['pe'])); len(trim(str(r['kcmc']))) > 0 && len(trim(str(r['zc']))) > 0 && regexFirst(trim(str(r['xq'])), '^[1-7]$', 0) != '' && sec != null && sec[0] >= 1 && sec[1] >= sec[0] && sec[1] <= 14 })",
       "row": {
         "name": "pick(row, ['kcmc'])",
         "code": "pick(row, ['kcrwdm', 'kcbh'])",
@@ -292,7 +294,7 @@
         },
         {
           "label": "考试时间",
-          "expr": "let d = trim(str(pick(row, ['ksrq']))); let t = trim(str(pick(row, ['kssj']))); let s = regexFirst(t, '([0-9]{1,2}:[0-9]{2})', 1); let e = regexFirst(t, '[-~—至]([0-9]{1,2}:[0-9]{2})', 1); let a = len(split(s, ':')) >= 2 ? padStart(split(s, ':')[0], 2, '0') + ':' + split(s, ':')[1] : ''; let b = len(split(e, ':')) >= 2 ? padStart(split(e, ':')[0], 2, '0') + ':' + split(e, ':')[1] : ''; len(d) > 0 && len(a) > 0 && len(b) > 0 ? trim(d + ' ' + a + '-' + b) : '暂未安排'",
+          "expr": "let d = trim(str(pick(row, ['ksrq']))); let t = trim(str(pick(row, ['kssj']))); let s = regexFirst(t, '([0-9]{1,2}:[0-9]{2})', 1); let e = regexFirst(t, '[-~—至]\\\\s*([0-9]{1,2}:[0-9]{2})', 1); let a = len(split(s, ':')) >= 2 ? padStart(split(s, ':')[0], 2, '0') + ':' + split(s, ':')[1] : ''; let b = len(split(e, ':')) >= 2 ? padStart(split(e, ':')[0], 2, '0') + ':' + split(e, ':')[1] : ''; len(d) > 0 && len(a) > 0 && len(b) > 0 ? trim(d + ' ' + a + '-' + b) : '暂未安排'",
           "key": "time"
         },
         {
