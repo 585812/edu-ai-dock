@@ -77,8 +77,8 @@
     {
       "id": "chaoxing",
       "name": "超星智慧教务",
-      "description": "超星智慧教务适配：登录教务网页后复制 Cookie 填入，可同步课表、查询成绩与考试安排。",
-      "version": "1.0.4",
+      "description": "超星智慧教务通用适配：登录教务网页后，从浏览器 Network 请求头复制完整 Cookie（含 HttpOnly 会话）填入，自动读取当前学年学期并按校历同步课表，查询成绩与考试安排。",
+      "version": "1.0.5",
       "maintainer": "NexioSchedule",
       "category": "tool",
       "capabilities": [
