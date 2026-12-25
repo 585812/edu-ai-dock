@@ -3,7 +3,7 @@
   "id": "chaoxing",
   "name": "超星智慧教务",
   "description": "超星智慧教务通用适配：登录教务网页后复制完整 Cookie 填入，自动读取当前学年学期并按校历同步课表，查询成绩与考试安排。",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "maintainer": "NexioSchedule",
   "category": "tool",
   "fields": [
@@ -59,7 +59,7 @@
   "defs": {
     "xhidValue": "len(trim(str(xhid))) > 0 ? trim(str(xhid)) : trim(str(xh))",
     "termId": "len(trim(str(xnxq))) > 0 ? trim(str(xnxq)) : str(curTerm)",
-    "cxBase": "let u = trim(baseUrl); let i = indexOf(u, '/admin'); let v = i > 0 ? substring(u, 0, i + 6) : regexReplace(u, '/+$', '') + '/admin'; v"
+    "cxBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/admin(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/admin' : u + '/admin'"
   },
   "prepare": [
     {
