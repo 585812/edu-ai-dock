@@ -25,6 +25,25 @@
       "category": "tool"
     },
     {
+      "id": "kingosoft_web",
+      "name": "青果教务（网页版）",
+      "description": "青果教务网页版通用适配：在内嵌网页登录并导入 Cookie，自动推断学年学期，同步学期课表并查询成绩。",
+      "version": "1.0.0",
+      "maintainer": "NexioSchedule",
+      "category": "tool",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        }
+      ],
+      "path": "packs/kingosoft_web.json"
+    },
+    {
       "id": "qiangzhi",
       "name": "强智教务（智校园接口）",
       "description": "强智教务（智校园）适配：填写学号、密码和接口地址后，可同步课表、查询成绩、考试安排与空教室。",
