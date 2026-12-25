@@ -5,7 +5,7 @@
       "id": "kingosoft",
       "name": "青果 / 喜鹊儿",
       "description": "青果教务（喜鹊儿）适配：填写账号和教务地址后，可同步课表、查询成绩与考试安排。",
-      "version": "2.0.4",
+      "version": "2.0.5",
       "maintainer": "NexioSchedule",
       "capabilities": [
         {
