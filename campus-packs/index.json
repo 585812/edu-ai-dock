@@ -1003,6 +1003,29 @@
         }
       ],
       "path": "packs/sdju.json"
+    },
+    {
+      "id": "nenu",
+      "name": "东北师范大学",
+      "description": "东北师范大学本科教务（bkjx.nenu.edu.cn）适配：浏览器完成统一身份认证登录后导入 Cookie，同步整学期课表并查询成绩、考试安排。",
+      "version": "1.0.2",
+      "maintainer": "1984962099",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/nenu.json"
     }
   ]
 }
