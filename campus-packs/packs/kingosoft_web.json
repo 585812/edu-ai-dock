@@ -54,7 +54,9 @@
           "studentId",
           "hidden(body, 'xh')"
         ]
-      ]
+      ],
+      "check": "hidden(body, 'xh') != ''",
+      "error": "Cookie 无效或已过期：请重新登录教务并导入 Cookie"
     },
     {
       "request": {
@@ -106,14 +108,14 @@
         "acceptHttpError": true
       },
       "fallback": {
-        "candidates": "let y = int(year); half == '0' ? [{'termOverride': str(y-1)+'-1'}, {'termOverride': year+'-1'}] : [{'termOverride': year+'-0'}, {'termOverride': str(y+1)+'-0'}]",
+        "candidates": "let y = int(year); half == '0' ? [{'termOverride': str(y-1)+'-1'}, {'termOverride': str(y-1)+'-0'}] : [{'termOverride': year+'-0'}, {'termOverride': str(y-1)+'-1'}]",
         "maxTries": 2
       },
       "term": "year + '-' + str(int(year)+1) + (half == '0' ? '-1' : '-2')",
       "startDate": "firstDay",
       "totalWeeks": "firstDay != '' && lastDay != '' ? int((ordinal(lastDay)-ordinal(firstDay))/7)+1 : null",
       "maxSections": "12",
-      "rows": "let classes = filter(tableRows(body), fn(c) { len(c) >= 11 && contains(c[2], ']') && noCode(c[2]) != '' });\nflatMap(classes, fn(c) {\n  let slots = regexAll(c[10], '([^；;]+)', 1);\n  flatMap(slots, fn(slot) {\n    let day = regexFirst(slot, '([一二三四五六日天])\\\\s*\\\\[', 1);\n    let period = regexFirst(slot, '\\\\[([0-9,-]+)\\\\]', 1);\n    let weeks = regexFirst(slot, '^(.*?)\\\\s*[一二三四五六日天]\\\\s*\\\\[', 1);\n    let place = regexFirst(slot, '\\\\]\\\\s*(.*)$', 1);\n    day == '' || period == '' || len(weekRanges(weeks)) == 0 ? [] : [{'course':c[2], 'teacher':c[6], 'room':trim(regexReplace(place, '\\\\(\\\\d+\\\\)$', '')), 'day':indexOf('一二三四五六日', replace(day,'天','日'))+1, 'period':period, 'weeks':weeks}]\n  })\n})",
+      "rows": "let classes = filter(tableRows(body), fn(c) { len(c) >= 11 && contains(c[2], ']') && noCode(c[2]) != '' });\nflatMap(classes, fn(c) {\n  let slots = regexAll(c[10], '([^；;]+)', 1);\n  flatMap(slots, fn(slot) {\n    let day = regexFirst(slot, '([一二三四五六日天])\\\\s*\\\\[', 1);\n    let period = regexFirst(slot, '\\\\[([0-9,-]+)\\\\]', 1);\n    let weeks = replace(regexFirst(slot, '^(.*?)\\\\s*[一二三四五六日天]\\\\s*\\\\[', 1), '星期', '');\n    let place = regexFirst(slot, '\\\\]\\\\s*(.*)$', 1);\n    day == '' || period == '' || len(weekRanges(weeks)) == 0 ? [] : [{'course':c[2], 'teacher':c[6], 'room':trim(regexReplace(place, '\\\\(\\\\d+\\\\)$', '')), 'day':indexOf('一二三四五六日', replace(day,'天','日'))+1, 'period':period, 'weeks':weeks}]\n  })\n})",
       "row": {
         "name": "noCode(row['course'])",
         "code": "regexFirst(row['course'], '^\\\\[([^\\\\]]+)\\\\]', 1)",
@@ -152,7 +154,9 @@
               "gradeYear",
               "hidden(body,'nj')"
             ]
-          ]
+          ],
+          "check": "hidden(body, 'rxnj') != ''",
+          "error": "Cookie 无效或已过期：请重新登录教务并导入 Cookie"
         }
       ],
       "request": {
