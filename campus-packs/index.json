@@ -1072,6 +1072,29 @@
         }
       ],
       "path": "packs/cug.json"
+    },
+    {
+      "id": "ecjtu",
+      "name": "华东交通大学教务",
+      "description": "华东交通大学教务综合管理信息系统（jwxt.ecjtu.edu.cn）：自动识别验证码登录，自动推断当前学期并同步整学期课表，支持全学期成绩与考试安排查询。",
+      "version": "1.0.0",
+      "maintainer": "xiaonimynz",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/ecjtu.json"
     }
   ]
 }
