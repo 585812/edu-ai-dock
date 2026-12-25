@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "ecjtu",
   "name": "华东交通大学教务",
-  "description": "华东交通大学教务综合管理信息系统（jwxt.ecjtu.edu.cn）：填写学号与教务密码后自动登录（内置图形验证码识别模型），自动推断当前学年学期并支持空课表回退上一学期，支持整学期课表（备注显示选课小班序号）、全学期成绩查询与考试安排查询。",
-  "version": "1.1.0",
+  "description": "华东交通大学教务综合管理信息系统（jwxt.ecjtu.edu.cn）：填写学号与教务密码后自动登录（内置图形验证码识别模型），自动推断当前学年学期并支持空课表回退上一学期，支持整学期课表、全学期成绩查询与考试安排查询。",
+  "version": "1.0.0",
   "maintainer": "xiaonimynz",
   "category": "school",
   "fields": [
@@ -39,25 +39,6 @@
     "gradeRows": "let blocks = regexAll(body, '<ul[^>]*class=\"[^\"]*term_score[^\"]*\"[^>]*>([\\\\s\\\\S]*?)</ul>', 1);\nflatMap(blocks, fn(blk) {\n  let items = map(regexAll(blk, '<li[^>]*>([\\\\s\\\\S]*?)</li>', 1), fn(x) { trim(stripTags(x)) });\n  (len(items) >= 6 && trim(items[0]) != '') ? [{\n    'term': trim(items[0]),\n    'code': regexFirst(items[1], '【([^】]+)】', 1),\n    'name': trim(regexReplace(items[1], '^【[^】]*】\\\\s*', '')),\n    'type': len(items) > 2 ? trim(items[2]) : '',\n    'method': len(items) > 3 ? trim(items[3]) : '',\n    'credits': len(items) > 4 ? trim(items[4]) : '',\n    'exam': len(items) > 5 ? trim(items[5]) : '',\n    'retake': len(items) > 6 ? trim(items[6]) : '',\n    'retry': len(items) > 7 ? trim(items[7]) : '',\n    'final': (len(items) > 7 && trim(items[7]) != '') ? trim(items[7]) : ((len(items) > 6 && trim(items[6]) != '') ? trim(items[6]) : (len(items) > 5 ? trim(items[5]) : ''))\n  }] : []\n})",
     "examRows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) { len(filter(g['cells'], fn(c) { trim(c['text']) == '学期' })) > 0 && len(filter(g['cells'], fn(c) { trim(c['text']) == '考试地点' })) > 0 });\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet header = filter(cells, fn(c) { trim(c['text']) == '学期' });\nlet hr = len(header) > 0 ? header[0]['row'] : 0;\nlet hc = filter(cells, fn(c) { c['row'] == hr });\nlet colOf = fn(label) { let h = filter(hc, fn(x) { trim(x['text']) == label }); len(h) > 0 ? h[0]['col'] : -1 };\nlet cTerm = colOf('学期');\nlet cName = colOf('课程名称');\nlet cType = colOf('课程性质');\nlet cCls = colOf('班级名称');\nlet cWeek = colOf('考试周次');\nlet cTime = colOf('考试时间');\nlet cLoc = colOf('考试地点');\nlet cNo = colOf('小班编号');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\ncName < 0 ? [] : flatMap(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  let nm = cellAt(rc, cName);\n  (r > hr && nm != '') ? [{\n    'term': cellAt(rc, cTerm), 'course': nm, 'type': cellAt(rc, cType), 'cls': cellAt(rc, cCls),\n    'week': cellAt(rc, cWeek), 'time': trim(regexReplace(cellAt(rc, cTime), '\\\\s+', ' ')),\n    'location': cellAt(rc, cLoc), 'classNo': cellAt(rc, cNo)\n  }] : []\n})"
   },
-  "prepare": [
-    {
-      "request": {
-        "method": "GET",
-        "url": "trim(baseUrl) + '/infoQuery/XKStu_findTerm.action?term=' + targetTerm",
-        "headers": {
-          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
-        },
-        "raw": true,
-        "acceptHttpError": true
-      },
-      "outputs": [
-        [
-          "xkRows",
-          "let trs = regexAll(body, '<tr[^>]*>([\\s\\S]*?)</tr>', 1);\nflatMap(trs, fn(tr) {\n  let cells = regexAll(tr, '<td[^>]*>([\\s\\S]*?)</td>', 1);\n  let txt = map(cells, fn(x) { trim(stripTags(x)) });\n  (len(txt) >= 13 && regexFirst(txt[0], '^[0-9][0-9][0-9][0-9]\\.[0-9]+$', 0) != '' && txt[3] != '' && txt[12] != '' && txt[12] != '未分配') ? [{'name': txt[3], 'teacher': txt[9], 'className': txt[11], 'seq': txt[12]}] : []\n})"
-        ]
-      ]
-    }
-  ],
   "captcha_models": {
     "ecjtu": {
       "type": "cnn_char",
@@ -195,7 +176,7 @@
         "teacher": "row['teacher']",
         "room": "row['room']",
         "sections": "[int(row['sectionStart']), int(row['sectionEnd'])]",
-        "note": "let nm = trim(str(row['name']));\nlet tc = trim(str(row['teacher']));\nlet byBoth = filter(xkRows, fn(r) { r['name'] == nm && r['teacher'] == tc && r['seq'] != '' });\nlet byName = filter(xkRows, fn(r) { r['name'] == nm && r['seq'] != '' });\nlet hit = len(byBoth) > 0 ? byBoth[0] : (len(byName) > 0 ? byName[0] : null);\n(hit != null && trim(str(hit['seq'])) != '') ? '选课小班序号：' + trim(str(hit['seq'])) : ''",
+        "note": "''",
         "day": "int(row['day'])",
         "weeks": "row['weeks']"
       },
