@@ -38,10 +38,13 @@
     "termName": "str(pick(termInfo, ['termname']))",
     "semesterStartDate": "str(pick(termInfo, ['startdate']))",
     "weekCount": "let s = regexFirst(str(pick(termInfo, ['weeknum'])), '^[0-9]+$', 0); let n = s == '' ? 20 : int(s); n >= 1 && n <= 30 ? n : 20",
-    "fallbackTerms": "let t = today();\nlet others = filter(termList, fn(x) { str(pick(x, ['term'])) != termCode });\nlet past = filter(others, fn(x) { str(pick(x, ['startdate'])) <= t });\nlet future = filter(others, fn(x) { str(pick(x, ['startdate'])) > t });\nflatMap([past, future], fn(lst) { map(lst, fn(x) { {termInfo: x} }) })",
+    "fallbackTerms": "let t = today();\nlet others = filter(termList, fn(x) { str(pick(x, ['term'])) != termCode });\nlet past = filter(others, fn(x) { str(pick(x, ['startdate'])) <= t });\nlet future = filter(others, fn(x) { str(pick(x, ['startdate'])) > t });\nflatMap([sortTermsDesc(past), sortTermsAsc(future)], fn(lst) { map(lst, fn(x) { {termInfo: x} }) })",
     "termLabel": "fn(code) { let hit = filter(termList, fn(t) { str(pick(t, ['term'])) == str(code) }); len(hit) > 0 ? str(pick(hit[0], ['termname'])) : str(code) }",
-    "parseCell": "fn(cell, cname, r, day) {\n  let toks = filter(map(split(regexReplace(str(cell), '<br\\s*/?>', '@@'), '@@'), fn(s) { trim(str(s)) }), fn(s) { len(s) > 0 });\n  let n = len(toks);\n  flatMap(range(0, n), fn(i) {\n    i % 2 == 0 && i + 1 < n ? (\n      let sec = toks[i];\n      let wk = toks[i + 1];\n      let digits = regexFirst(sec, '^[0-9]+', 0);\n      let room = trim(regexReplace(sec, '^[0-9]+', ''));\n      let weeks = weekRanges(wk);\n      let sd = len(digits) == 4 ? [int(substring(digits, 0, 2)), int(substring(digits, 2, 4))] : (len(digits) == 2 ? [int(digits), int(digits)] : null);\n      sd != null && len(weeks) > 0 && sd[0] >= 1 && sd[0] <= 30 && sd[1] >= sd[0] && sd[1] <= 30 ? [{\n        name: cname,\n        code: str(r['CourseNo']),\n        group: '',\n        teacher: trim(str(r['TeacherName'])),\n        room: len(room) > 0 ? room : '待定',\n        sections: sd,\n        day: day,\n        weeks: weeks\n      }] : []\n    ) : []\n  })\n}",
-    "courseRows": "let courses = largestRows(body);\nflatMap(courses, fn(r) {\n  let cname = trim(str(r['cname']));\n  len(cname) == 0 ? [] : flatMap(dayPairs, fn(dp) {\n    let cell = r[dp[0]];\n    cell == null || len(trim(str(cell))) == 0 ? [] : parseCell(cell, cname, r, dp[1])\n  })\n})"
+    "parseCell": "fn(cell, cname, r, day) {\n  let toks = filter(map(split(regexReplace(str(cell), '<br\\s*/?>', '@@'), '@@'), fn(s) { trim(str(s)) }), fn(s) { len(s) > 0 });\n  let n = len(toks);\n  flatMap(range(0, n), fn(i) {\n    i % 2 == 0 && i + 1 < n ? (\n      let sec = toks[i];\n      let wk = toks[i + 1];\n      let digits = regexFirst(sec, '^[0-9]+', 0);\n      let room = trim(regexReplace(sec, '^[0-9]+', ''));\n      let weeks = weekRanges(wk);\n      let sd = len(digits) == 4 ? [int(substring(digits, 0, 2)), int(substring(digits, 2, 4))] : (len(digits) == 2 ? [int(digits), int(digits)] : null);\n      sd != null && len(weeks) > 0 && sd[0] >= 1 && sd[0] <= 30 && sd[1] >= sd[0] && sd[1] <= 13 ? [{\n        name: cname,\n        code: str(r['CourseNo']),\n        group: '',\n        teacher: trim(str(r['TeacherName'])),\n        room: len(room) > 0 ? room : '待定',\n        sections: sd,\n        day: day,\n        weeks: weeks\n      }] : []\n    ) : []\n  })\n}",
+    "courseRows": "let courses = largestRows(body);\nflatMap(courses, fn(r) {\n  let cname = trim(str(r['cname']));\n  len(cname) == 0 ? [] : flatMap(dayPairs, fn(dp) {\n    let cell = r[dp[0]];\n    cell == null || len(trim(str(cell))) == 0 ? [] : parseCell(cell, cname, r, dp[1])\n  })\n})",
+    "regularTerms": "fn(data) { filter(largestRows(data), fn(t) { regexFirst(str(pick(t, ['termname'])), '学年第[一二三四五六七八九十]+学期', 0) != '' && len(trim(str(pick(t, ['term'])))) > 0 && len(trim(str(pick(t, ['startdate'])))) > 0 && len(trim(str(pick(t, ['enddate'])))) > 0 }) }",
+    "sortTermsAsc": "fn(lst) { let n = len(lst); map(range(0, n), fn(i) { let hit = filter(lst, fn(x) { len(filter(lst, fn(y) { str(pick(y, ['startdate'])) < str(pick(x, ['startdate'])) })) == i }); len(hit) > 0 ? hit[0] : lst[0] }) }",
+    "sortTermsDesc": "fn(lst) { let n = len(lst); map(range(0, n), fn(i) { let hit = filter(lst, fn(x) { len(filter(lst, fn(y) { str(pick(y, ['startdate'])) > str(pick(x, ['startdate'])) })) == i }); len(hit) > 0 ? hit[0] : lst[0] }) }"
   },
   "captcha_models": {
     "guit": {
@@ -138,7 +141,7 @@
           "body": [
             [
               "cname",
-              "trim(username)"
+              "username"
             ],
             [
               "cpwd",
@@ -150,13 +153,13 @@
             ]
           ]
         },
-        "message": "str(body['Msg'])",
+        "message": "str(pick(body, ['Msg']))",
         "error": "登录失败：请检查学号、密码是否正确；若多次失败请稍后再试"
       }
     ],
-    "success": "str(body['Statu']) == '1' || contains(finalUrl, '/Admin_Areas/')",
-    "message": "str(body['Msg'])",
-    "stop": "contains(str(body['Msg']), '密码') || contains(str(body['Msg']), '锁定') || contains(str(body['Msg']), '停用') || contains(str(body['Msg']), '冻结')",
+    "success": "str(pick(body, ['Statu'])) == '1' || contains(finalUrl, '/Admin_Areas/')",
+    "message": "str(pick(body, ['Msg']))",
+    "stop": "contains(str(pick(body, ['Msg'])), '密码') || contains(str(pick(body, ['Msg'])), '锁定') || contains(str(pick(body, ['Msg'])), '停用') || contains(str(pick(body, ['Msg'])), '冻结')",
     "sessionExpired": "httpStatus == 401 || contains(str(body), '还没有登录') || contains(str(body), '请重新登录') || contains(finalUrl, '/AdminLogin/')"
   },
   "prepare": [
@@ -176,12 +179,12 @@
           ]
         ]
       },
-      "check": "len(largestRows(body)) > 0",
+      "check": "len(regularTerms(body)) > 0",
       "error": "未获取到学期信息：请确认教务地址可访问",
       "outputs": [
         [
           "termList",
-          "filter(body, fn(t) { regexFirst(str(pick(t, ['termname'])), '学年第[一二三四五六七八九十]+学期', 0) != '' && len(trim(str(pick(t, ['term'])))) > 0 && len(trim(str(pick(t, ['startdate'])))) > 0 && len(trim(str(pick(t, ['enddate'])))) > 0 })"
+          "regularTerms(body)"
         ]
       ]
     }
@@ -307,10 +310,10 @@
       ],
       "pagination": {
         "size": 50,
-        "total": "let t = pick(body, ['total']); len(trim(t)) > 0 ? int(t) : 0",
+        "total": "let s = trim(str(pick(body, ['total']))); regexFirst(s, '^[0-9]+$', 0) != '' ? int(s) : 0",
         "maxPages": 20
       },
-      "check": "len(trim(pick(body, ['total']))) > 0",
+      "check": "len(trim(str(pick(body, ['total'])))) > 0",
       "message": "str(pick(body, ['Msg']))",
       "error": "查询成绩失败：请稍后重试或重新登录教务"
     }
