@@ -1,9 +1,9 @@
 {
   "protocol_version": 2,
   "id": "hfut",
-  "name": "合肥工业大学教务（EAMS5）",
-  "description": "合肥工业大学本科教务（EAMS5，jxglstu.hfut.edu.cn）Cookie 模式功能包：由于学校统一身份认证启用了图形验证码，请点击「前往获取」完成登录后导入会话 Cookie（若校外需走 WebVPN，可将教务地址改为 WebVPN 下的教务入口 https://webvpn.hfut.edu.cn/http/77726476706e69737468656265737421faef469034247d1e760e9cb8d6502720ede479/eams5-student/login）。支持整学期课表（含精确作息时间与多校区自动识别）、历年成绩查询与考试安排。",
-  "version": "1.0.0",
+  "name": "合肥工业大学教务（WebVPN）",
+  "description": "合肥工业大学本科教务（WebVPN）Cookie 模式功能包：由于统一身份认证启用了图形验证码，请点击「前往获取」登录 WebVPN 并进入「教务系统（学生）」完成认证后导入会话 Cookie。支持整学期课表（含精确作息时间与多校区自动识别）、历年成绩查询与考试安排。",
+  "version": "1.0.1",
   "maintainer": "SleepDown",
   "category": "school",
   "fields": [
@@ -17,10 +17,10 @@
     },
     {
       "key": "baseUrl",
-      "label": "教务地址",
+      "label": "WebVPN 教务地址",
       "kind": "url",
       "required": true,
-      "default": "https://jxglstu.hfut.edu.cn/eams5-student/login",
+      "default": "https://webvpn.hfut.edu.cn/http/77726476706e69737468656265737421faef469034247d1e760e9cb8d6502720ede479/eams5-student/login",
       "group": "教务设置"
     }
   ],
@@ -50,8 +50,8 @@
         "acceptHttpError": true
       },
       "check": "httpStatus == 200 && regexFirst(body, 'var\\\\s+semesters\\\\s*=\\\\s*JSON\\\\.parse', 0) != '' && (regexFirst(finalUrl, '/info/(\\\\d+)', 1) != '' || regexFirst(body, 'studentId\\\\s*=\\\\s*(\\\\d+)', 1) != '')",
-      "error": "教务课表页加载失败：会话 Cookie 可能已过期，请点击「前往获取」重新登录后导入 Cookie",
-      "message": "httpStatus != 200 ? '教务课表页加载失败（HTTP ' + str(httpStatus) + '），请重新登录并导入 Cookie' : ''",
+      "error": "WebVPN 教务课表页加载失败：会话 Cookie 可能已过期或尚未进入教务系统，请点击「前往获取」登录 WebVPN 并打开「教务系统（学生）」后重新导入 Cookie",
+      "message": "httpStatus != 200 ? 'WebVPN 教务课表页加载失败（HTTP ' + str(httpStatus) + '），请重新登录并导入 Cookie' : ''",
       "outputs": [
         [
           "stdId",
@@ -106,7 +106,7 @@
         "acceptHttpError": true
       },
       "check": "httpStatus == 200 && body['lessonIds'] != null && body['weekIndices'] != null",
-      "error": "课表元数据获取失败：请检查会话 Cookie 是否有效",
+      "error": "课表元数据获取失败：请检查 WebVPN 会话 Cookie 是否有效",
       "outputs": [
         [
           "lessonIds",
@@ -137,7 +137,7 @@
         "acceptHttpError": true
       },
       "check": "httpStatus == 200 && body['result'] != null",
-      "error": "作息时间表获取失败：请检查会话 Cookie 是否有效",
+      "error": "作息时间表获取失败：请检查 WebVPN 会话 Cookie 是否有效",
       "outputs": [
         [
           "unitList",
@@ -166,7 +166,7 @@
         "acceptHttpError": true
       },
       "check": "body['result'] != null || len(lessonIds) == 0",
-      "error": "课表数据加载失败：请重新登录并导入 Cookie",
+      "error": "课表数据加载失败：请重新登录 WebVPN 并导入 Cookie",
       "once": true,
       "probe": false,
       "mergeAdjacent": false,
@@ -209,7 +209,7 @@
         "acceptHttpError": true
       },
       "check": "regexFirst(body, 'student-grade-table', 0) != ''",
-      "error": "成绩页面加载失败：会话 Cookie 可能已过期，请重新登录并导入 Cookie",
+      "error": "成绩页面加载失败：WebVPN 会话 Cookie 可能已过期，请重新登录并导入 Cookie",
       "rows": "filter(flatMap(regexAll(body, '<h3[^>]*>[^<]+</h3>[\\\\s\\\\S]*?<tbody[^>]*>[\\\\s\\\\S]*?</tbody>', 0), fn(blk) { let sem = trim(stripTags(regexFirst(blk, '<h3[^>]*>([^<]+)</h3>', 1))); map(regexAll(blk, '<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { let tds = map(regexAll(tr, '<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }); {'sem': sem, 'tds': tds} }) }), fn(r) { len(r['tds']) >= 6 && len(r['tds'][0]) > 0 })",
       "rowTitle": "row['tds'][0]",
       "columns": [
@@ -262,7 +262,7 @@
         "acceptHttpError": true
       },
       "check": "regexFirst(body, 'id\\\\s*=\\\\s*[\"\\']exams[\"\\']', 0) != ''",
-      "error": "考试信息页面加载失败：会话 Cookie 可能已过期，请重新登录并导入 Cookie",
+      "error": "考试信息页面加载失败：WebVPN 会话 Cookie 可能已过期，请重新登录并导入 Cookie",
       "rows": "let tb = regexFirst(body, '<table[^>]*id\\\\s*=\\\\s*[\"\\']exams[\"\\'][\\\\s\\\\S]*?<tbody[^>]*>([\\\\s\\\\S]*?)</tbody>', 1); filter(map(regexAll(tb, '<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { map(regexAll(tr, '<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }) }), fn(tds) { len(tds) >= 3 && len(tds[0]) > 0 })",
       "rowTitle": "row[0]",
       "columns": [

@@ -1167,9 +1167,9 @@
     },
     {
       "id": "hfut",
-      "name": "合肥工业大学教务（EAMS5）",
-      "description": "合肥工业大学本科教务（EAMS5，jxglstu.hfut.edu.cn）Cookie 模式功能包：由于学校统一身份认证启用了图形验证码，请点击「前往获取」完成登录后导入会话 Cookie（若校外需走 WebVPN，可将教务地址改为 WebVPN 下的教务入口 https://webvpn.hfut.edu.cn/http/77726476706e69737468656265737421faef469034247d1e760e9cb8d6502720ede479/eams5-student/login）。支持整学期课表（含精确作息时间与多校区自动识别）、历年成绩查询与考试安排。",
-      "version": "1.0.0",
+      "name": "合肥工业大学教务（WebVPN）",
+      "description": "合肥工业大学本科教务（WebVPN）Cookie 模式功能包：由于统一身份认证启用了图形验证码，请点击「前往获取」登录 WebVPN 并进入「教务系统（学生）」完成认证后导入会话 Cookie。支持整学期课表（含精确作息时间与多校区自动识别）、历年成绩查询与考试安排。",
+      "version": "1.0.1",
       "maintainer": "SleepDown",
       "category": "school",
       "capabilities": [
