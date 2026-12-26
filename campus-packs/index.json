@@ -1206,6 +1206,29 @@
         }
       ],
       "path": "packs/guit.json"
+    },
+    {
+      "id": "whut",
+      "name": "武汉理工大学教务（智慧理工大）",
+      "description": "武汉理工大学教务系统（金智 jwapp）：填写学号与智慧理工大统一身份认证密码自动登录，按当前学期同步整学期课表，查询全部成绩与当前学期考试安排。",
+      "version": "1.0.0",
+      "maintainer": "LOVEHinataWHUT",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/whut.json"
     }
   ]
 }
