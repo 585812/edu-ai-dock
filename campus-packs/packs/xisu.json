@@ -2,14 +2,14 @@
   "protocol_version": 2,
   "id": "xisu",
   "name": "西安外国语大学",
-  "description": "西安外国语大学教务系统（树维 EAMS）适配：填写学工号与统一身份认证密码，自动完成 CAS 跳转登录，无需手动复制 Cookie，即可同步整学期课表（已自动剔除停课记录并扣除停课周次），并查询成绩、考试安排与学分完成情况。课表同步课程与节次，具体作息（各节次起止时间）请参照教务系统公布的时间表。",
-  "version": "1.4.2",
+  "description": "西安外国语大学教务系统（树维 EAMS）：填写学工号和密码自动完成跳转登录，支持整学期课表（自动剔除停课）、成绩、考试安排与学分查询，课表作息请参照教务系统。",
+  "version": "1.4.4",
   "maintainer": "dkgangge",
   "category": "school",
   "fields": [
     {
       "key": "username",
-      "label": "学工号（统一身份认证，10724 开头）",
+      "label": "学工号",
       "kind": "text",
       "required": true,
       "group": "账号配置"
@@ -23,7 +23,7 @@
     },
     {
       "key": "baseUrl",
-      "label": "教务地址（保持默认）",
+      "label": "教务地址（默认即可）",
       "kind": "url",
       "required": true,
       "default": "https://jwxt.xisu.edu.cn/eams",
@@ -138,15 +138,15 @@
             ]
           ],
           "raw": true,
-          "manualRedirect": true,
-          "acceptHttpError": true
+          "acceptHttpError": true,
+          "manualRedirect": true
         }
       }
     ],
     "success": "contains(finalUrl, '/eams/home.action') && contains(body, '教务管理系统') && !contains(body, 'loginForm')",
     "stop": "contains(body, 'Invalid credentials') || contains(body, '用户名或密码错误') || contains(body, '密码错误') || contains(body, 'This account has been locked') || contains(body, 'account has been locked') || contains(body, '账号已锁定') || contains(body, '账号锁定') || contains(body, 'Captcha required') || contains(body, '验证码错误')",
-    "error": "统一身份认证登录失败：请核对学工号与密码，确认账号已激活且未被锁定；如学校要求图形验证码，请稍后再试或联系学校信息化处（本包暂不支持图形验证码自动识别）",
-    "message": "let e = regexFirst(body, 'var errors = \\\\[\"([^\"]+)\"\\\\]', 1); contains(body, 'This account has been locked') || contains(body, 'account has been locked') || contains(e, 'locked') ? '账号已锁定，请稍后再试或联系学校信息化处' : (contains(e, 'Invalid credentials') ? '学工号或密码错误，请核对后重试' : (contains(e, 'captcha') || contains(e, 'Captcha') || contains(e, '验证码') ? '学校要求图形验证码，本包暂不支持自动识别，请稍后再试或联系学校信息化处' : e))"
+    "error": "登录失败：请核对学工号与密码；如需验证码请稍后再试",
+    "message": "let e = regexFirst(body, 'var errors = \\\\[\"([^\"]+)\"\\\\]', 1); contains(body, 'This account has been locked') || contains(body, 'account has been locked') || contains(e, 'locked') ? '账号已锁定，请稍后重试' : (contains(e, 'Invalid credentials') ? '学工号或密码错误' : (contains(e, 'captcha') || contains(e, 'Captcha') || contains(e, '验证码') ? '需图形验证码，请稍后重试' : e))"
   },
   "prepare": [
     {
@@ -157,7 +157,7 @@
         "headers": {}
       },
       "check": "len(regexFirst(body, 'addInput\\(form,\\s*\"ids\"', 0)) > 0",
-      "error": "课表页面加载失败：登录状态可能已失效，请重新同步或检查学工号与密码",
+      "error": "课表加载失败，请重新同步",
       "outputs": [
         [
           "studentId",
@@ -172,7 +172,7 @@
           "regexFirst(body, 'id=\"(semesterBar\\w*Semester)\"', 1)"
         ]
       ],
-      "message": "contains(body, 'loginForm') || contains(finalUrl, '/eams/login.action') || contains(finalUrl, 'login.xisu.edu.cn/cas/login') ? '教务登录已失效，请重新同步以自动重新登录' : ''"
+      "message": "contains(body, 'loginForm') || contains(finalUrl, '/eams/login.action') || contains(finalUrl, 'login.xisu.edu.cn/cas/login') ? '登录已失效，请重新同步' : ''"
     },
     {
       "request": {
@@ -204,7 +204,7 @@
         "raw": true
       },
       "check": "contains(body, 'schoolYear')",
-      "error": "学期信息加载失败，请稍后重试",
+      "error": "学期信息加载失败，请重试",
       "outputs": [
         [
           "semesterEntries",
@@ -265,7 +265,7 @@
       "totalWeeks": "let m = regexFirst(body, 'marshalTable\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*(\\d+)', 1); len(m) > 0 ? int(m) : 20",
       "term": "trim(str(termLabel)) != '' ? trim(str(termLabel)) : str(semesterId)",
       "maxSections": "let s = regexFirst(body, 'var\\s+unitCount\\s*=\\s*(\\d+)', 1); len(s) > 0 ? int(s) : 12",
-      "rows": "let blocks = filter(split(body, 'var teachers ='), fn(b) { contains(b, 'new TaskActivity') });\nlet settings = map(regexAll(body, 'table(\\\\d+)\\\\.marshalTable\\\\(\\\\s*(\\\\d+)\\\\s*,\\\\s*(\\\\d+)\\\\s*,\\\\s*(\\\\d+)\\\\s*\\\\)', 0), fn(m) {\n  { table: regexFirst(m, 'table(\\\\d+)', 1), from: int(regexFirst(m, '\\\\.marshalTable\\\\(\\\\s*(\\\\d+)', 1)), end: int(regexFirst(m, ',\\\\s*(\\\\d+)\\\\s*\\\\)', 1)) }\n});\nlet unitCount = int(regexFirst(body, 'var\\\\s+unitCount\\\\s*=\\\\s*(\\\\d+)', 1));\nlet argsPattern = 'actTeacherName\\\\.join\\\\([\\\\s\\\\S]*?\\\\)\\\\s*,\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\\\s*,\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\\\s*,\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\\\s*,\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\\\s*,\\\\s*\"([01]{1,54})\"';\nlet entries = flatMap(blocks, fn(block) {\n  let hits = regexAll(block, argsPattern, 0);\n  len(hits) > 0 ? (let cid = trim(regexAll(block, argsPattern, 1)[0]);\n    let name = trim(regexReplace(regexAll(block, argsPattern, 2)[0], '\\\\([^()]*\\\\)\\\\s*$', ''));\n    let roomId = trim(regexAll(block, argsPattern, 3)[0]);\n    let location = trim(regexAll(block, argsPattern, 4)[0]);\n    let bits = regexAll(block, argsPattern, 5)[0];\n    let teacherText = regexFirst(block, 'var\\\\s+actTeachers\\\\s*=\\\\s*(\\\\[[\\\\s\\\\S]*?\\\\]);', 1);\n    let teacher = join(regexAll(teacherText, '\"?name\"?\\\\s*:\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"', 1), '、');\n    let actCells = regexAll(block, 'index\\\\s*=\\\\s*(\\\\d+)\\\\s*\\\\*\\\\s*unitCount\\\\s*\\\\+\\\\s*(\\\\d+)\\\\s*;\\\\s*table(\\\\d+)\\\\.activities', 0);\n    flatMap(actCells, fn(ac) {\n      let day = int(regexFirst(ac, 'index\\\\s*=\\\\s*(\\\\d+)\\\\s*\\\\*', 1)) + 1;\n      let sec = int(regexFirst(ac, '\\\\+\\\\s*(\\\\d+)\\\\s*;', 1)) + 1;\n      let tid = regexFirst(ac, 'table(\\\\d+)\\\\.activities', 1);\n      let cfgs = filter(settings, fn(s) { str(s['table']) == str(tid) });\n      let cfg = len(cfgs) > 0 ? cfgs[0] : null;\n      let weeks = cfg == null ? [] : map(filter(range(1, int(cfg['end']) + 1), fn(w) { charAt(bits, int(cfg['from']) + w - 2) == '1' }), fn(w) { w });\n      day >= 1 && day <= 7 && sec >= 1 && sec <= int(unitCount) && len(weeks) > 0 ? [{\n        'cid': cid, 'name': name, 'teacher': teacher, 'room': location, 'day': day,\n        'sec': sec, 'weeks': weeks,\n        'cancel': roomId == '-1' || contains(location, '停课')\n      }] : []\n    })\n  ) : []\n});\nlet cancels = filter(entries, fn(e) { e['cancel'] });\nlet normal = filter(entries, fn(e) { !e['cancel'] });\nflatMap(normal, fn(e) {\n  let related = filter(cancels, fn(c) {\n    c['cid'] == e['cid'] && c['name'] == e['name'] && c['day'] == e['day'] && c['sec'] == e['sec']\n  });\n  let kept = len(related) == 0 ? e['weeks'] : filter(e['weeks'], fn(w) {\n    len(filter(related, fn(c) { has(c['weeks'], w) })) == 0\n  });\n  len(kept) > 0 ? [{\n    'name': e['name'], 'teacher': e['teacher'], 'room': e['room'], 'day': e['day'],\n    'startSection': e['sec'], 'endSection': e['sec'], 'weeks': kept\n  }] : []\n})",
+      "rows": "let blocks = filter(split(body, 'var teachers ='), fn(b) { contains(b, 'new TaskActivity') });\nlet settings = map(regexAll(body, 'table(\\\\d+)\\\\.marshalTable\\\\(\\\\s*(\\\\d+)\\\\s*,\\\\s*(\\\\d+)\\\\s*,\\\\s*(\\\\d+)\\\\s*\\\\)', 0), fn(m) {\n  { table: regexFirst(m, 'table(\\\\d+)', 1), from: int(regexFirst(m, '\\\\.marshalTable\\\\(\\\\s*(\\\\d+)', 1)), end: int(regexFirst(m, ',\\\\s*(\\\\d+)\\\\s*\\\\)', 1)) }\n});\nlet unitCount = int(regexFirst(body, 'var\\\\s+unitCount\\\\s*=\\\\s*(\\\\d+)', 1));\nlet argsPattern = 'actTeacherName\\\\.join\\\\([\\\\s\\\\S]*?\\\\)\\\\s*,\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\\\s*,\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\\\s*,\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\\\s*,\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\\\s*,\\\\s*\"([01]{1,54})\"';\nlet entries = flatMap(blocks, fn(block) {\n  let hits = regexAll(block, argsPattern, 0);\n  len(hits) > 0 ? (let q = regexAll(hits[0], '\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"', 1);\n    len(q) >= 5 ? (let cid = trim(q[0]);\n      let name = trim(regexReplace(q[1], '\\\\([^()]*\\\\)\\\\s*$', ''));\n      let roomId = trim(q[2]);\n      let location = trim(q[3]);\n      let bits = q[4];\n      let teacherText = regexFirst(block, 'var\\\\s+actTeachers\\\\s*=\\\\s*(\\\\[[\\\\s\\\\S]*?\\\\]);', 1);\n      let teacher = join(regexAll(teacherText, '\"?name\"?\\\\s*:\\\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"', 1), '、');\n      let actCells = regexAll(block, 'index\\\\s*=\\\\s*(\\\\d+)\\\\s*\\\\*\\\\s*unitCount\\\\s*\\\\+\\\\s*(\\\\d+)\\\\s*;\\\\s*table(\\\\d+)\\\\.activities', 0);\n      flatMap(actCells, fn(ac) {\n        let day = int(regexFirst(ac, 'index\\\\s*=\\\\s*(\\\\d+)\\\\s*\\\\*', 1)) + 1;\n        let sec = int(regexFirst(ac, '\\\\+\\\\s*(\\\\d+)\\\\s*;', 1)) + 1;\n        let tid = regexFirst(ac, 'table(\\\\d+)\\\\.activities', 1);\n        let cfgs = filter(settings, fn(s) { str(s['table']) == str(tid) });\n        let cfg = len(cfgs) > 0 ? cfgs[0] : null;\n        let wFrom = cfg == null ? 0 : int(cfg['from']);\n        let wEnd = cfg == null ? 0 : int(cfg['end']);\n        let weeks = map(filter(range(1, wEnd + 1), fn(w) { charAt(bits, wFrom + w - 2) == '1' }), fn(w) { w });\n        day >= 1 && day <= 7 && sec >= 1 && sec <= unitCount && len(weeks) > 0 ? [{\n          'cid': cid, 'name': name, 'teacher': teacher, 'room': location, 'day': day,\n          'sec': sec, 'weeks': weeks,\n          'cancel': roomId == '-1' || contains(location, '停课')\n        }] : []\n      })\n    ) : []\n  ) : []\n});\nlet cancels = filter(entries, fn(e) { e['cancel'] });\nlet normal = filter(entries, fn(e) { !e['cancel'] });\nflatMap(normal, fn(e) {\n  let related = filter(cancels, fn(c) {\n    c['cid'] == e['cid'] && c['name'] == e['name'] && c['day'] == e['day'] && c['sec'] == e['sec']\n  });\n  let cancelWeeks = flatMap(related, fn(c) { c['weeks'] });\n  let kept = len(cancelWeeks) == 0 ? e['weeks'] : filter(e['weeks'], fn(w) { !has(cancelWeeks, w) });\n  len(kept) > 0 ? [{\n    'name': e['name'], 'teacher': e['teacher'], 'room': e['room'], 'day': e['day'],\n    'startSection': e['sec'], 'endSection': e['sec'], 'weeks': kept\n  }] : []\n})",
       "row": {
         "name": "pick(row, ['name'])",
         "code": "''",
@@ -280,7 +280,10 @@
       "fallback": {
         "candidates": "fallbackSemesters",
         "maxTries": 4
-      }
+      },
+      "check": "contains(body, 'var unitCount') && (contains(body, '课程列表') || contains(body, 'new TaskActivity'))",
+      "message": "contains(body, 'loginForm') || contains(finalUrl, 'login.xisu.edu.cn/cas/login') ? '登录已失效，请重新同步' : ''",
+      "error": "课表加载失败，请稍后重试"
     },
     {
       "id": "grades",
@@ -346,8 +349,8 @@
         }
       ],
       "check": "contains(body, '学年学期') && contains(body, '课程名称')",
-      "error": "成绩查询失败：登录状态可能已失效，请重新同步，或确认已在教务系统完成评教",
-      "message": "contains(body, '评教') || contains(body, '请先完成所有评教内容') ? '学校教务要求先完成所有评教内容才能查看成绩，请先在教务系统完成评教' : (contains(body, 'loginForm') ? '教务登录已失效，请重新同步以自动重新登录' : '')"
+      "error": "成绩查询失败，请重新同步或先完成评教",
+      "message": "contains(body, '评教') || contains(body, '请先完成所有评教内容') ? '需先在教务系统完成评教' : (contains(body, 'loginForm') ? '登录已失效，请重新同步' : '')"
     },
     {
       "id": "exams",
@@ -396,8 +399,8 @@
         }
       ],
       "check": "contains(body, '课程序号') && contains(body, '考试日期')",
-      "error": "考试安排查询失败：登录状态可能已失效，请重新同步",
-      "message": "contains(body, 'loginForm') ? '教务登录已失效，请重新同步以自动重新登录' : ''"
+      "error": "考试查询失败，请重新同步",
+      "message": "contains(body, 'loginForm') ? '登录已失效，请重新同步' : ''"
     },
     {
       "id": "credits",
@@ -441,8 +444,8 @@
         }
       ],
       "check": "contains(body, '要求学分') && contains(body, '实修学分')",
-      "message": "contains(body, 'loginForm') ? '教务登录已失效，请重新同步以自动重新登录' : ''",
-      "error": "学分查询失败：登录状态可能已失效，请重新同步"
+      "message": "contains(body, 'loginForm') ? '登录已失效，请重新同步' : ''",
+      "error": "学分查询失败，请重新同步"
     }
   ]
 }
