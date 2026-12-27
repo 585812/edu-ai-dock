@@ -1275,6 +1275,25 @@
         }
       ],
       "path": "packs/dlpu_ysxx.json"
+    },
+    {
+      "id": "wfust",
+      "name": "潍坊科技学院教务",
+      "description": "潍坊科技学院青果教务网页版适配：在内嵌网页完成登录并导入完整 Cookie 后，自动读取当前学年学期与校历，同步整学期课表并查询入学以来成绩。学校入口带动态访问防护，请导入网页登录后的完整 Cookie，不要只粘贴 JSESSIONID。",
+      "version": "1.0.0",
+      "maintainer": "long615",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        }
+      ],
+      "path": "packs/wfust.json"
     }
   ]
 }
