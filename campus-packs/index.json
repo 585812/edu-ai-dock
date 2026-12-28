@@ -1291,6 +1291,29 @@
       "path": "packs/dlpu_ysxx/standard.json"
     },
     {
+      "id": "gupt",
+      "name": "GUPT Fusion Portal",
+      "description": "广东邮电职业技术学院（融合门户 · GUPT教务）：在融合门户用企业微信扫码(或账号)登录后自动进入正方教务，同步学期课表、查询成绩与考试安排。",
+      "version": "1.0.5",
+      "maintainer": "Zephyr",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gupt/standard.json"
+    },
+    {
       "id": "jyvtc",
       "name": "济源职业技术学院教务",
       "description": "济源职业技术学院教务系统（统一身份认证 CAS + WebVPN + 青果教务两层登录）。支持课表同步(含双季作息)、全部成绩查询与考试安排（当前学期最新轮次）。",
