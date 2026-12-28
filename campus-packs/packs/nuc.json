@@ -2,19 +2,18 @@
   "protocol_version": 2,
   "id": "nuc",
   "name": "中北大学（本科教务）",
-  "description": "使用中北大学企业微信登录智慧门户。认证后自动进入教务系统并保存本机登录状态。如停在门户，请点「业务系统」→「教务系统」。",
-  "version": "1.1.1",
+  "description": "通过支持网页登录的客户端使用企业微信登录中北大学智慧门户，同步本科课表、查询成绩和考试安排。",
+  "version": "1.2.0",
   "maintainer": "liufengzhiqiao",
   "category": "school",
-  "webSession": true,
-  "weComPortal": {
+  "webLogin": {
     "entry": "https://xmh.nuc.edu.cn/",
-    "authPage": "https://zhrz.nuc.edu.cn/cas/login"
+    "guide": "请用企业微信登录智慧门户，再点「业务系统」→「教务系统」，进入本科教务后完成验证。"
   },
   "fields": [
     {
       "key": "cookie",
-      "label": "企业微信登录",
+      "label": "教务会话",
       "kind": "secret",
       "required": true,
       "default": "",
@@ -36,24 +35,28 @@
     "xqmValue": "termNo",
     "termName": "xnmValue + '-' + xqmValue",
     "selectOptions": "fn(html, id) { let block = regexFirst(html, \"<select[^>]*id\\\\s*=\\\\s*[\\\"']\" + id + \"[\\\"'][\\\\s\\\\S]*?</select>\", 0); filter(map(regexAll(block, \"<option[^>]*value\\\\s*=\\\\s*[\\\"']?([^\\\"'>\\\\s]*)[\\\"']?\", 1), fn(v) { trim(v) }), fn(v) { len(v) > 0 }) }",
-    "fallbackTerms": "flatMap(xqmOptions, fn(q) { (q == '3' || q == '12') && q != xqmValue ? [{'xnmValue': year, 'xqmValue': q}] : [] })",
-    "jwBase": "'https://zhjw.nuc.edu.cn/jwglxt'",
-    "session": "regexReplace(trim(baseUrl), '/+$', '') == jwBase ? trim(cookie) : ''"
+    "fallbackTerms": "flatMap(range(3), fn(i) { let y = str(int(xnmValue) - i); let terms = i > 0 ? ['12', '3'] : (xqmValue == '12' ? ['3'] : []); has(xnmOptions, y) ? map(filter(terms, fn(q) { has(xqmOptions, q) }), fn(q) { {'xnmValue': y, 'xqmValue': q} }) : [] })",
+    "jwBase": "regexReplace(trim(baseUrl), '/+$', '')",
+    "isArray": "fn(v) { v == [] || (substring(str(v), 0, 1) == '[' && has(v, v[0])) }",
+    "hasRows": "fn(obj, key) { let s = str(obj); obj != s && substring(s, 0, 1) == '{' && isArray(obj[key]) }",
+    "calendarDate": "fn(r) { regexFirst(pick(r, ['rq']) + ' ' + pick(r, ['zcrq']), '\\\\d{4}-\\\\d{2}-\\\\d{2}', 0) }",
+    "weekday": "fn(r) { let day = regexFirst(pick(r, ['xqj']), '^0?[1-7]$', 0); day != '' ? int(day) : 0 }"
   },
   "prepare": [
     {
       "request": {
         "method": "GET",
         "url": "jwBase + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151'",
-        "headers": {
-          "Cookie": "session"
-        },
         "raw": true,
         "acceptHttpError": true
       },
       "check": "httpStatus == 200 && len(selectOptions(body, 'xnm')) > 0 && len(selectOptions(body, 'xqm')) > 0",
       "error": "暂未取得本科教务会话。请登录智慧门户，点「业务系统」→「教务系统」。",
       "outputs": [
+        [
+          "xnmOptions",
+          "selectOptions(body, 'xnm')"
+        ],
         [
           "xqmOptions",
           "selectOptions(body, 'xqm')"
@@ -65,7 +68,6 @@
         "method": "POST",
         "url": "jwBase + '/kbcx/xskbcxZccx_cxZcByXnxq.html?gnmkdm=N2154'",
         "headers": {
-          "Cookie": "session",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151'"
@@ -79,18 +81,21 @@
             "xqm",
             "xqmValue"
           ]
-        ]
+        ],
+        "acceptHttpError": true
       },
       "outputs": [
         [
           "semesterStartDate",
-          "let list = body; let hit = filter(list, fn(x) { str(pick(x, ['zs'])) == '1' || str(pick(x, ['zsmc'])) == '1' }); let first = len(hit) > 0 ? hit[0] : (len(list) > 0 ? list[0] : toMap([])); let rq = str(pick(first, ['rq'])); let d = regexFirst(rq, '\\\\d{4}-\\\\d{2}-\\\\d{2}', 0); len(d) > 0 ? d : regexFirst(str(pick(first, ['zcrq'])), '(\\\\d{4}-\\\\d{2}-\\\\d{2})', 1)"
+          "let hit = filter(body, fn(x) { pick(x, ['zs']) == '1' || pick(x, ['zsmc']) == '1' }); let date = calendarDate(hit[0]); date != '' ? date : calendarDate(body[0])"
         ],
         [
           "weekCount",
-          "let n = len(body); n > 0 ? n : 20"
+          "len(body)"
         ]
-      ]
+      ],
+      "check": "httpStatus == 200 && isArray(body) && len(body) > 0 && calendarDate(body[0]) != ''",
+      "error": "无法读取学期校历，请确认教务登录状态和校历是否已发布。"
     }
   ],
   "capabilities": [
@@ -103,7 +108,6 @@
         "method": "POST",
         "url": "jwBase + '/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N2151'",
         "headers": {
-          "Cookie": "session",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151'"
@@ -125,7 +129,8 @@
             "xsdm",
             "''"
           ]
-        ]
+        ],
+        "acceptHttpError": true
       },
       "once": true,
       "probe": false,
@@ -134,7 +139,7 @@
       "term": "termName",
       "maxSections": "14",
       "startDate": "trim(str(semesterStartDate))",
-      "rows": "let list = body['kbList']; filter(len(list) > 0 ? list : [], fn(r) { len(trim(str(r['kcmc']))) > 0 && len(trim(str(r['xqj']))) > 0 && len(trim(str(pick(r, ['jcs', 'jcor', 'jc'])))) > 0 && len(trim(str(r['zcd']))) > 0 })",
+      "rows": "filter(body['kbList'], fn(r) { weekday(r) > 0 && pick(r, ['kcmc']) != '' && pick(r, ['jcs', 'jcor', 'jc']) != '' && pick(r, ['zcd']) != '' })",
       "row": {
         "name": "trim(str(pick(row, ['kcmc'])))",
         "code": "trim(str(pick(row, ['kcbh', 'kch', 'kcbm'])))",
@@ -143,13 +148,15 @@
         "room": "trim(str(pick(row, ['cdmc'])))",
         "sections": "sections(replace(str(pick(row, ['jcs', 'jcor', 'jc'])), '节', ''), '')",
         "note": "trim(str(pick(row, ['xqmc'])))",
-        "day": "int(pick(row, ['xqj']))",
+        "day": "weekday(row)",
         "weeks": "weekRanges(replace(str(pick(row, ['zcd'])), '第', ''))"
       },
       "fallback": {
         "candidates": "fallbackTerms",
-        "maxTries": 1
-      }
+        "maxTries": 4
+      },
+      "check": "httpStatus == 200 && hasRows(body, 'kbList')",
+      "error": "无法识别课表数据，请确认本科教务登录状态后重试。"
     },
     {
       "id": "grades",
@@ -160,7 +167,6 @@
         "method": "POST",
         "url": "jwBase + '/cjcx/cjcx_cxXsgrcj.html?doType=query&gnmkdm=N305005'",
         "headers": {
-          "Cookie": "session",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/cjcx/cjcx_cxDgXscj.html?gnmkdm=N305005'"
@@ -190,7 +196,8 @@
             "queryModel.sortOrder",
             "'asc'"
           ]
-        ]
+        ],
+        "acceptHttpError": true
       },
       "rows": "body['items']",
       "rowTitle": "pick(row, ['kcmc', 'kch'])",
@@ -231,7 +238,7 @@
         "total": "let t = pick(body, ['totalResult', 'totalresult']); len(trim(t)) > 0 ? int(t) : 0",
         "maxPages": 20
       },
-      "check": "body['items'] != null",
+      "check": "httpStatus == 200 && hasRows(body, 'items')",
       "error": "无法识别成绩数据，请确认本科教务登录状态后重试。"
     },
     {
@@ -243,7 +250,6 @@
         "method": "POST",
         "url": "jwBase + '/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105'",
         "headers": {
-          "Cookie": "session",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105'"
@@ -273,7 +279,8 @@
             "queryModel.sortOrder",
             "'asc'"
           ]
-        ]
+        ],
+        "acceptHttpError": true
       },
       "rows": "body['items']",
       "rowTitle": "pick(row, ['kcmc', 'ksmc'])",
@@ -309,7 +316,7 @@
         "total": "let t = pick(body, ['totalResult', 'totalresult']); len(trim(t)) > 0 ? int(t) : 0",
         "maxPages": 5
       },
-      "check": "body['items'] != null",
+      "check": "httpStatus == 200 && hasRows(body, 'items')",
       "error": "无法识别考试数据，请确认本科教务登录状态后重试。"
     }
   ]

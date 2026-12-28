@@ -33,8 +33,10 @@ CATEGORIES = {"school", "tool"}
 ACTIVATIONS = {"linear", "relu", "leaky_relu", "sigmoid", "tanh"}
 TOP_LEVEL_KEYS = {
     "protocol_version", "id", "name", "description", "version", "maintainer",
-    "category", "fields", "prepare", "login", "defs", "captcha_models", "capabilities",
+    "category", "fields", "prepare", "login", "webLogin", "defs", "captcha_models", "capabilities",
 }
+# 与 CampusWebLogin 的目录格式和学校域分组一致。
+WEB_DIRECTORY = re.compile(r"https://[a-z0-9-]+\.([a-z0-9-]+\.edu\.cn)/(?:[a-zA-Z0-9_-]+/)*")
 
 # 运行时注入的变量（与 CampusPackRuntime stepEnv 一致）：响应体/最终地址/状态码
 RUNTIME_VARS = {"body", "finalUrl", "httpStatus"}
@@ -322,6 +324,29 @@ class Checker:
         if not is_nonempty_str(v):
             self.err(f"{where}.{key} 必须是非空字符串表达式")
 
+    def check_web_login(self, fields):
+        web = self.data["webLogin"]
+        if not isinstance(web, dict) or set(web) != {"entry", "guide"}:
+            self.err("webLogin 需要且仅允许 entry 和 guide")
+            return
+        if not display(web["guide"]):
+            self.err("webLogin.guide 必须为非空文案或语言对象")
+        if self.data.get("login") is not None:
+            self.err("webLogin 与 login 不能并用")
+        steps = self.data.get("prepare")
+        if not (isinstance(steps, list) and steps and isinstance(steps[0], dict)
+                and is_nonempty_str(steps[0].get("check"))):
+            self.err("webLogin 需要 prepare[0].check 验证教务会话")
+        for key, kind in (("cookie", "secret"), ("baseUrl", "url")):
+            field = fields.get(key, {})
+            if str(field.get("kind", "")).strip().lower() != kind or not field.get("required", True):
+                self.err(f"webLogin 需要必填的 {key} 字段（{kind}）")
+        url = fields.get("baseUrl", {}).get("default")
+        target = WEB_DIRECTORY.fullmatch(url) if isinstance(url, str) else None
+        entry = WEB_DIRECTORY.fullmatch(web["entry"]) if isinstance(web["entry"], str) else None
+        if not target or not entry or target[1] != entry[1]:
+            self.err("webLogin.entry 与 baseUrl.default 须为同一学校域下以 / 结尾的 HTTPS 目录")
+
     def check_request(self, req, where, base_allowed):
         if not isinstance(req, dict):
             self.err(f"{where} 缺少 request 对象")
@@ -377,6 +402,12 @@ class Checker:
             val = req.get(key)
             if val is None:
                 continue
+            if key == "headers" and "webLogin" in self.data and isinstance(val, (dict, list)):
+                names = val.keys() if isinstance(val, dict) else [
+                    pair[0] for pair in val if isinstance(pair, list) and pair
+                ]
+                if any(str(name).strip().lower() == "cookie" for name in names):
+                    self.err(f"{where}.request.headers 在 webLogin 模式下禁止显式设置 Cookie")
             if isinstance(val, dict):
                 for k, v in val.items():
                     if not isinstance(v, str):
@@ -899,7 +930,7 @@ class Checker:
         if not isinstance(d.get("fields", []), list):
             self.err("fields 必须是数组")
         else:
-            seen = set()
+            fields = {}
             for i, f in enumerate(d.get("fields", [])):
                 if not isinstance(f, dict):
                     self.err(f"fields[{i}] 必须是对象")
@@ -908,9 +939,9 @@ class Checker:
                 if not isinstance(key, str) or not FIELD_KEY_RE.match(key):
                     self.err(f"fields[{i}].key 不合法：{key!r}")
                     continue
-                if key in seen:
+                if key in fields:
                     self.err(f"fields key 重复：{key}")
-                seen.add(key)
+                fields[key] = f
                 if isinstance(key, str) and FIELD_KEY_RE.match(key):
                     self.field_keys.add(key)
                 kind = str(f.get("kind", "text")).strip().lower() or "text"
@@ -920,6 +951,8 @@ class Checker:
                     self.err(f"fields[{i}].kind 不支持：{kind}")
                 if "required" in f and not isinstance(f["required"], bool):
                     self.err(f"fields[{i}].required 必须是 true/false")
+            if "webLogin" in d:
+                self.check_web_login(fields)
 
         outputs_all, vars_all = set(), set()
         _collect_declared_names(d, outputs_all, vars_all)
