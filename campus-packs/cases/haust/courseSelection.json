@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "courseSelection",
+  "capability": "courseSelection",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body><table id=\"grid1\" class=\"gridtable\"><thead class=\"gridhead\"><tr><th class=\"gridselect-top\"></th><th id=\"apply.lesson.no\">课程序号</th><th id=\"apply.lesson.course.code\">课程代码</th><th id=\"apply.lesson.course.name\">课程名称</th><th id=\"apply.lesson.courseType.name\">课程类别</th><th id=\"apply.lesson.course.credits\">学分</th><th id=\"apply.teachClass.name\">教学班</th><th>教师</th><th>上课时间地点</th><th id=\"apply.applyReason\">申请原因</th><th id=\"apply.applyType\">申请类型</th><th>审核状态</th><th>不通过原因</th></tr></thead><tbody id=\"grid1_data\"><tr><td><input type=\"checkbox\"/></td><td>1001</td><td>CS102</td><td>数据结构（示例）</td><td>专业必修</td><td>3.0</td><td>2026-2027-1-01</td><td>示例教师</td><td>1-16周 一[1-2] A-101</td><td>课程冲突</td><td>补选</td><td>已通过</td><td></td></tr><tr><td><input type=\"checkbox\"/></td><td>1002</td><td>MA205</td><td>高等数学（示例）</td><td>公共基础</td><td>4.0</td><td>2026-2027-1-02</td><td>示例教师二</td><td>1-16周 三[3-4] B-203</td><td>重修</td><td>退选</td><td>不通过</td><td>超过补退课期限</td></tr></tbody></table></body></html>"
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "数据结构（示例）",
+        "fields": {
+          "code": "CS102",
+          "lessonNo": "1001",
+          "credits": "3.0",
+          "note": "已通过"
+        }
+      },
+      {
+        "title": "高等数学（示例）",
+        "fields": {
+          "code": "MA205",
+          "lessonNo": "1002",
+          "credits": "4.0",
+          "note": "不通过",
+          "rejectReason": "超过补退课期限"
+        }
+      }
+    ]
+  }
+}
