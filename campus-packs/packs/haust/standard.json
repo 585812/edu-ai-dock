@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "haust",
   "name": "河南科技大学教务（WebVPN）",
-  "description": "河南科技大学树维教务（WebVPN）：学号密码自动登录，自动推断当前学年学期，支持学期课表、全学期成绩、考试安排与补退课申请记录查询。",
-  "version": "1.1.0",
+  "description": "河南科技大学树维教务（WebVPN）：学号密码自动登录，教务地址自动规范化到 WebVPN 代理入口，支持学期课表、全学期成绩、考试安排与选课查询。",
+  "version": "1.1.1",
   "maintainer": "NexioSchedule",
   "category": "school",
   "fields": [
@@ -35,7 +35,7 @@
   "defs": {
     "casOrigin": "'https://cas.haust.edu.cn'",
     "vpnOrigin": "'https://vpn.haust.edu.cn'",
-    "eamsBase": "let u = trim(baseUrl); let i = indexOf(u, '/eams'); i > 0 ? substring(u, 0, i + 5) : regexReplace(u, '/+$', '') + '/eams'",
+    "eamsBase": "let u = trim(baseUrl); let h = regexFirst(u, 'https?://([^/]+)', 1); (contains(h, 'haust.edu.cn') && !contains(h, 'jwgl-haust-edu-cn-s')) ? 'https://jwgl-haust-edu-cn-s.haust.edu.cn/eams' : (let i = indexOf(u, '/eams'); i > 0 ? substring(u, 0, i + 5) : regexReplace(u, '/+$', '') + '/eams')",
     "casLoginUrl": "'https://cas.haust.edu.cn/cas/login?service=https%3A%2F%2Fvpn.haust.edu.cn%3A443%2Fpassport%2Fv1%2Fauth%2Fcas%3FsfDomain%3Dxkp'",
     "casPublicKeyUrl": "casOrigin + '/cas/jwt/publicKey'",
     "passportReportEnvUrl": "vpnOrigin + '/controller/v1/public/reportEnv?clientType=SDPBrowserClient&platform=Mac&lang=zh-CN'",
@@ -608,18 +608,18 @@
     {
       "id": "courseSelection",
       "kind": "records",
-      "title": "补退课申请记录",
-      "action": "查询补退课申请",
+      "title": "选课",
+      "action": "查询选课",
       "request": {
         "method": "GET",
-        "url": "eamsBase + '/applyElectionForStd!myApplies.action'",
+        "url": "eamsBase + '/stdElectCourse.action'",
         "headers": {
           "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
-          "Referer": "eamsBase + '/applyElectionForStd.action'"
+          "Referer": "eamsBase + '/homeExt.action'"
         },
         "raw": true
       },
-      "rows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '课程序号' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '审核状态' })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '课程序号' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cLessonNo = colOf('课程序号');\nlet cCode = colOf('课程代码');\nlet cName = colOf('课程名称');\nlet cType = colOf('课程类别');\nlet cCredit = colOf('学分');\nlet cClass = colOf('教学班');\nlet cTeacher = colOf('教师');\nlet cTimePlace = colOf('上课时间地点');\nlet cReason = colOf('申请原因');\nlet cApplyType = colOf('申请类型');\nlet cStatus = colOf('审核状态');\nlet cReject = colOf('不通过原因');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  r > headerRow && r <= headerRow + 200\n}), fn(rc) {\n  let name = cellAt(rc, cName);\n  len(name) > 0 && !contains(name, '课程名称') ? [{\n    title: name, code: cellAt(rc, cCode), lessonNo: cellAt(rc, cLessonNo),\n    type: cellAt(rc, cType), credits: cellAt(rc, cCredit),\n    teachClass: cellAt(rc, cClass), teacher: cellAt(rc, cTeacher),\n    timePlace: cellAt(rc, cTimePlace), reason: cellAt(rc, cReason),\n    applyType: cellAt(rc, cApplyType), status: cellAt(rc, cStatus),\n    rejectReason: cellAt(rc, cReject)\n  }] : []\n})",
+      "rows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '课程名称' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '课程序号' || trim(c['text']) == '课程代码' })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '课程名称' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cName = colOf('课程名称');\nlet cLessonNo = colOf('课程序号');\nlet cCode = colOf('课程代码');\nlet cType = colOf('课程类别');\nlet cCredit = colOf('学分');\nlet cTeacher = colOf('教师');\nlet cTimePlace = colOf('上课时间地点');\nlet cLimit = colOf('人数上限');\nlet cActual = colOf('实际人数');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  r > headerRow && r <= headerRow + 200\n}), fn(rc) {\n  let name = cellAt(rc, cName);\n  len(name) > 0 && !contains(name, '课程名称') ? [{\n    title: name, lessonNo: cellAt(rc, cLessonNo), code: cellAt(rc, cCode),\n    type: cellAt(rc, cType), credits: cellAt(rc, cCredit), teacher: cellAt(rc, cTeacher),\n    timePlace: cellAt(rc, cTimePlace), limit: cellAt(rc, cLimit), actual: cellAt(rc, cActual)\n  }] : []\n})",
       "rowTitle": "row['title']",
       "columns": [
         {
@@ -632,6 +632,10 @@
           "expr": "row['title']"
         },
         {
+          "label": "课程序号",
+          "expr": "row['lessonNo']"
+        },
+        {
           "label": "课程类别",
           "expr": "row['type']"
         },
@@ -639,10 +643,6 @@
           "key": "credits",
           "label": "学分",
           "expr": "row['credits']"
-        },
-        {
-          "label": "教学班",
-          "expr": "row['teachClass']"
         },
         {
           "label": "教师",
@@ -653,31 +653,14 @@
           "expr": "row['timePlace']"
         },
         {
-          "label": "申请原因",
-          "expr": "row['reason']"
-        },
-        {
-          "label": "申请类型",
-          "expr": "row['applyType']"
-        },
-        {
           "key": "note",
-          "label": "审核状态",
-          "expr": "row['status']"
-        },
-        {
-          "key": "rejectReason",
-          "label": "不通过原因",
-          "expr": "row['rejectReason']"
-        },
-        {
-          "key": "lessonNo",
-          "label": "课程序号",
-          "expr": "row['lessonNo']"
+          "label": "选课人数",
+          "expr": "let a = row['actual']; let l = row['limit']; (len(a) > 0 || len(l) > 0) ? a + ' / ' + l : ''"
         }
       ],
-      "check": "contains(body, 'gridtable') && contains(body, '课程序号') && contains(body, '审核状态')",
-      "error": "补退课申请记录查询失败：登录状态可能已失效，请稍后重试"
+      "check": "!contains(body, '现在未到选课时间') && !contains(body, '请求参数非法') && (contains(body, 'gridtable') || contains(body, '课程名称'))",
+      "message": "contains(body, '现在未到选课时间') ? '现在未到选课时间，无法选课！' : ''",
+      "error": "选课信息查询失败：登录状态可能已失效，请稍后重试"
     }
   ]
 }
