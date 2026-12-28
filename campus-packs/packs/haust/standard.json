@@ -106,7 +106,7 @@
           "body": [
             [
               "username",
-              "trim(username)"
+              "username"
             ],
             [
               "password",
@@ -260,7 +260,7 @@
           "body": [
             [
               "username",
-              "trim(username)"
+              "username"
             ],
             [
               "password",
