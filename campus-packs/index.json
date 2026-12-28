@@ -1295,6 +1295,29 @@
       "path": "packs/dlpu_ysxx/standard.json"
     },
     {
+      "id": "gdut",
+      "name": "广东工业大学教务",
+      "description": "广东工业大学教学管理系统（jxfw.gdut.edu.cn）：使用统一身份认证学号密码自动登录，一次请求同步整学期课表（含开学日期与作息时间），支持成绩查询与考试安排。",
+      "version": "1.0.0",
+      "maintainer": "社区贡献者",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gdut/standard.json"
+    },
+    {
       "id": "gupt",
       "name": "GUPT Fusion Portal",
       "description": "广东邮电职业技术学院（融合门户 · GUPT教务）：在融合门户用企业微信扫码(或账号)登录后自动进入正方教务，同步学期课表、查询成绩与考试安排。",
