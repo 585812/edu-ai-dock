@@ -56,6 +56,7 @@
 | `fields` | 是 | 账号配置表单，见 2.2 |
 | `prepare` | 否 | 同步/查询前预请求步骤，见 2.3 |
 | `login` | 否 | 自动登录流程，见 2.4 |
+| `webLogin` | 否 | 网页认证入口 `entry` 与操作提示 `guide`。与 `login` 互斥，见[网页登录提案](extensions/web-login.md) |
 | `defs` | 否 | 包内复用函数：`{ "函数名": "表达式" }`，如 `"fn(s) { trim(stripTags(s)) }"` |
 | `captcha_models` | 否 | 验证码识别模型，见 2.5 |
 | `capabilities` | 是 | 能力列表，恰好包含一个 `timetable` 能力 |
@@ -85,6 +86,8 @@
 字段值注入表达式环境。密码逐字符原样传入，密钥禁止非空默认值。请求头和请求体求值时 `cookies` 为目标地址对应的会话串，无匹配项为空串。请求局部变量和 URL 求值时为空串。
 
 > **Cookie 字段免手动复制（参考客户端能力）**：`key` 或 `label` 含 `cookie`（不区分大小写）的字段，界面会显示「前往获取」；用户在内嵌网页登录后点「导入」，客户端按该地址域名读取 WebView Cookie 并自动回填。功能包无需额外声明。
+
+**网页登录模式**。声明 `webLogin` 时，`fields` 须包含必填的 `cookie`（`secret`）与 `baseUrl`（`url`）。客户端以 `baseUrl.default` 为教务请求目录，使用 `prepare[0].check` 验证会话。包内不得自行读取或拼接会话，也不得设置 `Cookie` 请求头。完整约束见[网页登录提案](extensions/web-login.md)。
 
 ### 2.3 预请求步骤 `prepare`
 
