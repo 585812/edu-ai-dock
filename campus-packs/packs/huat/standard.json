@@ -2,7 +2,7 @@
   "protocol_version": 2,
   "id": "huat",
   "name": "湖北汽车工业学院教务",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "maintainer": "feiflyzero",
   "category": "school",
   "description": "湖北汽车工业学院教务综合信息管理平台（neweas）：通过学校统一身份认证自动登录，可同步学期课表、查询成绩与考试安排。",
@@ -425,6 +425,49 @@
       "check": "str(pick(body, ['code'])) == '200' && pick(body, ['data']) != null",
       "message": "str(pick(body, ['msg']))",
       "error": "查询考试安排失败，请稍后重试"
+    },
+    {
+      "id": "credits",
+      "kind": "records",
+      "title": "学分要求",
+      "action": "查询学分要求",
+      "request": {
+        "method": "POST",
+        "url": "regexReplace(trim(baseUrl), '/+$', '') + '/api/planGrade/queryStudentPlanGradeList'",
+        "contentType": "application/json",
+        "headers": {
+          "Content-Type": "'application/json'",
+          "X-Token": "trim(token)",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'"
+        },
+        "body": [
+          [
+            "studId",
+            "studentId"
+          ]
+        ]
+      },
+      "rows": "body['data'] == null ? [] : body['data']",
+      "rowTitle": "let s = trim(str(pick(row, ['totalStr']))); let g = trim(regexFirst(s, '^(.*?)至少', 1)); g != '' ? g : s",
+      "columns": [
+        {
+          "label": "要求学分",
+          "expr": "let s = trim(str(pick(row, ['totalStr']))); let r = trim(regexFirst(s, '至少([0-9.]+)', 1)); r != '' ? r : str(pick(row, ['totalCredit']))",
+          "key": "required"
+        },
+        {
+          "label": "已修学分",
+          "expr": "str(pick(row, ['getCredit']))",
+          "key": "done"
+        },
+        {
+          "label": "还差学分",
+          "expr": "str(pick(row, ['lackCredit']))"
+        }
+      ],
+      "check": "str(pick(body, ['code'])) == '200' && pick(body, ['data']) != null",
+      "message": "str(pick(body, ['msg']))",
+      "error": "查询学分要求失败，请稍后重试"
     }
   ],
   "defs": {
