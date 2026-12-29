@@ -25,12 +25,14 @@
   ],
   "defs": {
     "year": "str(academicTerm(today())['year'])",
-    "termNo": "academicTerm(today(), 0, 1)['number'] == 1 ? '3' : '12'",
+    "termNo": "academicTerm(today())['number'] == 1 ? '3' : '12'",
     "xnmValue": "year",
     "xqmValue": "termNo",
     "termName": "xnmValue + '-' + xqmValue",
-    "fallbackTerms": "map(filter(['12', '3'], fn(q) { q != xqmValue && has(xqmOptions, q) }), fn(q) { {'xnmValue': year, 'xqmValue': q} })",
-    "jwBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/jwglxt(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/jwglxt' : u + '/jwglxt'"
+    "fallbackTerms": "let prevYear = str(int(year) - 1); let pairs = xqmValue == '12' ? [[year, '3'], [prevYear, '12']] : [[prevYear, '12'], [year, '12'], [prevYear, '3']]; flatMap(pairs, fn(p) { (len(xnmOptions) == 0 || has(xnmOptions, p[0])) && (len(xqmOptions) == 0 || has(xqmOptions, p[1])) ? [{'xnmValue': p[0], 'xqmValue': p[1]}] : [] })",
+    "jwBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/jwglxt(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/jwglxt' : u + '/jwglxt'",
+    "isArray": "fn(v) { v == [] || (v != null && v != str(v) && substring(trim(str(v)), 0, 1) == '[') }",
+    "hasRows": "fn(obj, key) { obj != null && obj != str(obj) && substring(trim(str(obj)), 0, 1) == '{' && isArray(obj[key]) }"
   },
   "prepare": [
     {
@@ -38,14 +40,18 @@
         "method": "GET",
         "url": "jwBase + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151'",
         "headers": {
-          "Cookie": "trim(cookie)"
+          "Cookie": "cookie"
         },
         "raw": true,
         "acceptHttpError": true
       },
-      "check": "httpStatus == 200 && contains(body, 'id=\"xnm\"') && contains(body, 'id=\"xqm\"')",
+      "check": "httpStatus == 200 && len(htmlOptionValues(body, 'xnm')) > 0 && len(htmlOptionValues(body, 'xqm')) > 0",
       "error": "教务课表页面加载失败：Cookie 可能已过期，请重新登录教务后导入完整 Cookie",
       "outputs": [
+        [
+          "xnmOptions",
+          "htmlOptionValues(body, 'xnm')"
+        ],
         [
           "xqmOptions",
           "htmlOptionValues(body, 'xqm')"
@@ -57,7 +63,7 @@
         "method": "POST",
         "url": "jwBase + '/kbcx/xskbcxZccx_cxZcByXnxq.html?gnmkdm=N2154'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookie",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151'"
@@ -74,7 +80,7 @@
         ],
         "acceptHttpError": true
       },
-      "check": "httpStatus == 200 && regexFirst(trim(str(body)), '^\\[\\s*\\{', 0) != '' && len(body) > 0 && len(regexFirst(str(pick(body[0], ['rq', 'zcrq'])), '\\d{4}-\\d{2}-\\d{2}', 0)) > 0",
+      "check": "httpStatus == 200 && isArray(body) && len(body) > 0 && len(regexFirst(str(pick(body[0], ['rq', 'zcrq'])), '\\\\d{4}-\\\\d{2}-\\\\d{2}', 0)) > 0",
       "error": "校历信息获取失败：请确认教务登录状态和校历是否已发布",
       "outputs": [
         [
@@ -92,7 +98,7 @@
         "method": "POST",
         "url": "jwBase + '/kbcx/xskbcx_cxRjc.html?gnmkdm=N2151'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookie",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151'"
@@ -109,12 +115,12 @@
         ],
         "acceptHttpError": true
       },
-      "check": "httpStatus == 200 && regexFirst(trim(str(body)), '^\\[\\s*\\{', 0) != '' && len(body) > 0 && str(pick(body[0], ['jcmc'])) != ''",
+      "check": "httpStatus == 200 && isArray(body) && len(body) > 0 && str(pick(body[0], ['jcmc'])) != ''",
       "error": "作息时间获取失败：请确认教务登录状态后重试",
       "outputs": [
         [
           "timeSlotList",
-          "len(body) > 0 && str(pick(body[0], ['jcmc'])) != '' ? map(filter(body, fn(x) { int(pick(x, ['jcmc'])) >= 1 && len(trim(str(pick(x, ['qssj'])))) > 0 && len(trim(str(pick(x, ['jssj'])))) > 0 }), fn(x) { toMap([['number', int(pick(x, ['jcmc']))], ['start', trim(str(pick(x, ['qssj'])))], ['end', trim(str(pick(x, ['jssj'])))]] ) }) : []"
+          "isArray(body) ? map(filter(body, fn(x) { let n = trim(str(pick(x, ['jcmc']))); len(regexFirst(n, '^[0-9]+$', 0)) > 0 && int(n) >= 1 && clockTime(pick(x, ['qssj'])) != '' && clockTime(pick(x, ['jssj'])) != '' }), fn(x) { toMap([['number', int(trim(str(pick(x, ['jcmc']))))], ['start', clockTime(pick(x, ['qssj']))], ['end', clockTime(pick(x, ['jssj']))]]) }) : []"
         ]
       ]
     }
@@ -129,7 +135,7 @@
         "method": "POST",
         "url": "jwBase + '/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N2151'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookie",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151'"
@@ -162,7 +168,7 @@
       "maxSections": "12",
       "startDate": "trim(str(semesterStartDate))",
       "timeSlots": "timeSlotList",
-      "rows": "body == null || body == str(body) || body['kbList'] == null ? [] : filter(body['kbList'], fn(r) { len(trim(str(pick(r, ['kcmc'])))) > 0 && len(regexFirst(trim(str(pick(r, ['xqj']))), '^[1-7]$', 0)) > 0 && len(sections(replace(str(pick(r, ['jcs'])), '节', ''), '')) > 0 && len(weekRanges(replace(str(pick(r, ['zcd'])), '第', ''))) > 0 })",
+      "rows": "hasRows(body, 'kbList') ? filter(body['kbList'], fn(r) { len(trim(str(pick(r, ['kcmc'])))) > 0 && len(regexFirst(trim(str(pick(r, ['xqj']))), '^[1-7]$', 0)) > 0 && len(sections(replace(str(pick(r, ['jcs'])), '节', ''), '')) > 0 && len(weekRanges(replace(str(pick(r, ['zcd'])), '第', ''))) > 0 }) : []",
       "row": {
         "name": "trim(str(pick(row, ['kcmc'])))",
         "code": "trim(str(pick(row, ['kch', 'kcbh'])))",
@@ -176,9 +182,9 @@
       },
       "fallback": {
         "candidates": "fallbackTerms",
-        "maxTries": 2
+        "maxTries": 3
       },
-      "check": "httpStatus == 200 && body != null && body != str(body) && body['kbList'] != null",
+      "check": "httpStatus == 200 && hasRows(body, 'kbList')",
       "error": "无法识别课表数据，请确认教务登录状态后重试"
     },
     {
@@ -190,7 +196,7 @@
         "method": "POST",
         "url": "jwBase + '/cjcx/cjcx_cxDgXscj.html?doType=query&gnmkdm=N305005'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookie",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/cjcx/cjcx_cxDgXscj.html?gnmkdm=N305005'"
@@ -262,7 +268,7 @@
         "total": "let t = pick(body, ['totalResult', 'totalresult']); let s = trim(str(t)); regexFirst(s, '^[0-9]+$', 0) != '' ? int(s) : 0",
         "maxPages": 20
       },
-      "check": "httpStatus == 200 && body != null && body != str(body) && body['items'] != null",
+      "check": "httpStatus == 200 && hasRows(body, 'items')",
       "message": "str(pick(body, ['message', 'msg']))",
       "error": "成绩查询未返回列表，请重新登录教务后再试"
     },
@@ -275,7 +281,7 @@
         "method": "POST",
         "url": "jwBase + '/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookie",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
           "Referer": "jwBase + '/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105'"
@@ -337,7 +343,7 @@
         "total": "let t = pick(body, ['totalResult', 'totalresult']); let s = trim(str(t)); regexFirst(s, '^[0-9]+$', 0) != '' ? int(s) : 0",
         "maxPages": 5
       },
-      "check": "httpStatus == 200 && body != null && body != str(body) && body['items'] != null",
+      "check": "httpStatus == 200 && hasRows(body, 'items')",
       "message": "str(pick(body, ['message', 'msg']))",
       "error": "考试安排未返回列表，请重新登录教务后再试"
     }
