@@ -2,7 +2,7 @@
   "protocol_version": 2,
   "id": "sxnu",
   "name": "山西师范大学",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "maintainer": "Hello-LShang",
   "category": "school",
   "description": "山西师范大学教务系统。通过微信或企业微信扫码、学工号推送登录，支持学期课表、成绩和考试安排查询。",
@@ -37,7 +37,7 @@
     "tableCells": "htmlGrid(body, 'timetable')",
     "timetableHeader": "filter(tableCells, fn(c) { c['row'] == 0 && c['col'] >= 1 && c['col'] <= 7 && contains(c['text'], '星期') })",
     "validTerm": "fn(s) { regexFirst(s, \"^[0-9]{4}-[0-9]{4}-[12]$\", 0) != \"\" }",
-    "validPage": "httpStatus == 200 && regexFirst(body, \"(?i)<table\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"\\\\']timetable[\\\"\\\\']\", 0) != \"\" && len(timetableHeader) == 7 && validTerm(currentTerm)",
+    "validPage": "regexFirst(body, \"(?i)<table\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"\\\\']timetable[\\\"\\\\']\", 0) != \"\" && len(timetableHeader) == 7 && validTerm(currentTerm)",
     "rowSectionNumbers": "fn(s) {\n  let found = regexFirst(s, \"\\\\(([0-9,\\\\s]+)小节\\\\)\", 1);\n  filter(map(regexAll(found, '[0-9]+', 0), fn(n) { int(n) }), fn(n) { n >= 1 && n <= 30 })\n}",
     "rowHeaders": "filter(tableCells, fn(c) { c['col'] == 0 && len(rowSectionNumbers(c['text'])) > 0 })",
     "sectionNumbers": "flatMap(rowHeaders, fn(c) { rowSectionNumbers(c['text']) })",
@@ -55,7 +55,7 @@
     "slots": "flatMap(rowHeaders, fn(h) {\n  let nums = rowSectionNumbers(h['text']);\n  let times = regexAll(h['text'], \"[0-9]{1,2}:[0-9]{2}\", 0);\n  len(times) == 2 ? (fn() {\n    let start = clockMinutes(times[0]);\n    let end = clockMinutes(times[1]);\n    let count = len(nums);\n    let duration = int((end - start - (count - 1) * 5 + int(count / 2)) / count);\n    let per = duration >= 25 && duration <= 60 ? duration : int((end - start + int(count / 2)) / count);\n    per >= 1 && start >= 0 && end > start && end <= 1440 ? map(nums, fn(n, i) {\n      let from = start + i * (per + 5);\n      {number: n, start: formatClock(from), end: formatClock(min(from + per, end))}\n    }) : []\n  })() : []\n})",
     "recordCells": "htmlGrid(body, 'dataList')",
     "recordHead": "filter(recordCells, fn(c) { c['row'] == 0 })",
-    "hasColumns": "fn(columns) {\n  let labels = map(recordHead, fn(c) { clean(c['text']) });\n  httpStatus == 200 && regexFirst(body, \"(?i)<table\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"\\\\']dataList[\\\"\\\\']\", 0) != '' && len(filter(columns, fn(k) { has(labels, k) })) == len(columns)\n}",
+    "hasColumns": "fn(columns) {\n  let labels = map(recordHead, fn(c) { clean(c['text']) });\n  regexFirst(body, \"(?i)<table\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"\\\\']dataList[\\\"\\\\']\", 0) != '' && len(filter(columns, fn(k) { has(labels, k) })) == len(columns)\n}",
     "records": "let headers = toMap(map(recordHead, fn(c) { [str(c['col']), clean(c['text'])] }));\nlet first = filter(recordCells, fn(c) { c['col'] == 0 && c['row'] > 0 && regexFirst(trim(c['text']), '^[0-9]+$', 0) != '' });\nflatMap(first, fn(c) {\n  let fields = filter(recordCells, fn(x) { x['row'] == c['row'] && pick(headers, [str(x['col'])]) != '' });\n  let item = toMap(map(fields, fn(x) { [str(pick(headers, [str(x['col'])])), clean(x['text'])] }));\n  trim(pick(item, ['课程名称'])) != '' ? [item] : []\n})"
   },
   "prepare": [
@@ -63,8 +63,7 @@
       "request": {
         "method": "GET",
         "url": "baseUrl + \"xskb/xskb_list.do\"",
-        "raw": true,
-        "acceptHttpError": true
+        "raw": true
       },
       "check": "validPage",
       "error": "教务登录已失效或响应格式异常，请重新完成学校统一身份认证。",
@@ -89,8 +88,7 @@
       "request": {
         "method": "GET",
         "url": "baseUrl + 'xskb/xskb_list.do?xnxq01id=' + urlEncode(termId) + (modeId != '' ? '&kbjcmsid=' + urlEncode(modeId) : '')",
-        "raw": true,
-        "acceptHttpError": true
+        "raw": true
       },
       "once": true,
       "probe": false,
@@ -123,7 +121,6 @@
         "method": "POST",
         "url": "baseUrl + \"kscj/cjcx_list\"",
         "raw": true,
-        "acceptHttpError": true,
         "body": [
           [
             "kksj",
@@ -216,7 +213,6 @@
         "method": "POST",
         "url": "baseUrl + \"xsks/xsksap_list\"",
         "raw": true,
-        "acceptHttpError": true,
         "body": [
           [
             "xqlbmc",
