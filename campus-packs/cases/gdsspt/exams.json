@@ -17,8 +17,8 @@
           "location": "弘德306",
           "seat": "12",
           "teacher": "周老师",
-          "session": "第一场",
-          "campus": "示例校区"
+          "campus": "示例校区",
+          "examName": "第一场"
         }
       }
     ]
