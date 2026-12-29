@@ -33,12 +33,12 @@
   "login": {
     "attempts": 3,
     "sessionTtlMinutes": 15,
-    "sessionExpired": "httpStatus == 401 || contains(str(finalUrl), '/admin/login') || contains(str(finalUrl), 'authserver/login')",
+    "sessionExpired": "httpStatus == 401 || contains(str(finalUrl), '/admin/login') || contains(str(finalUrl), 'authserver/login') || contains(str(body), 'pwdEncryptSalt')",
     "steps": [
       {
         "request": {
           "method": "GET",
-          "url": "trim(baseUrl) + '/admin/caslogin'",
+          "url": "site + '/admin/caslogin'",
           "raw": true,
           "manualRedirect": true,
           "acceptHttpError": true,
@@ -84,7 +84,7 @@
           "body": [
             [
               "username",
-              "trim(username)"
+              "username"
             ],
             [
               "password",
@@ -127,7 +127,7 @@
       {
         "request": {
           "method": "GET",
-          "url": "trim(baseUrl) + '/admin?sfjrxk=1'",
+          "url": "site + '/admin?sfjrxk=1'",
           "raw": true,
           "manualRedirect": true,
           "acceptHttpError": true,
@@ -142,14 +142,15 @@
       }
     ],
     "success": "contains(body, '贵州理工学院') && !contains(str(finalUrl), '/admin/login') && !contains(str(finalUrl), 'authserver/login')",
-    "message": "trim(regexFirst(body, '(?i)<title>([^<]+)', 1))",
-    "error": "登录失败：请检查统一身份认证账号、密码与网络连接"
+    "message": "let tip = trim(regexFirst(body, \"(?i)id\\\\s*=\\\\s*[\\\"']showErrorTip[\\\"'][^>]*>([^<]+)\", 1)); len(tip) > 0 ? tip : trim(regexFirst(body, '(?i)<title>([^<]+)', 1))",
+    "error": "登录失败：请检查统一身份认证账号、密码与网络连接",
+    "stop": "let tip = trim(regexFirst(body, \"(?i)id\\\\s*=\\\\s*[\\\"']showErrorTip[\\\"'][^>]*>([^<]+)\", 1)); len(tip) > 0 || contains(body, '验证码') || contains(body, '锁定') || contains(body, '冻结')"
   },
   "prepare": [
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/admin/xsd/xsdcjcx/getCurrentXnxq'",
+        "url": "site + '/admin/xsd/xsdcjcx/getCurrentXnxq'",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
@@ -168,14 +169,14 @@
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/admin/xsd/pkgl/xskb/queryKbForXsd?xnq=' + curTerm",
+        "url": "site + '/admin/xsd/pkgl/xskb/queryKbForXsd?xnq=' + curTerm",
         "raw": true,
         "headers": {
           "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
           "User-Agent": "'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'"
         }
       },
-      "check": "contains(body, 'xhid')",
+      "check": "contains(body, 'xhid') && contains(body, 'xqdm')",
       "error": "课表页加载失败：无法获取学生课表标识",
       "outputs": [
         [
@@ -191,13 +192,13 @@
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/admin/api/getZclistByXnxq?xnxq=' + curTerm",
+        "url": "site + '/admin/api/getZclistByXnxq?xnxq=' + curTerm",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
         }
       },
-      "check": "str(body['ret']) == '0' && has(body['data'], 'zclist')",
+      "check": "body != null && body != str(body) && str(pick(body, ['ret'])) == '0' && body['data'] != null && body['data'] != str(body['data']) && substring(trim(str(body['data'])), 0, 1) == '{' && body['data']['zclist'] != null && substring(trim(str(body['data']['zclist'])), 0, 1) == '[' && body['data']['jcsjszList'] != null && substring(trim(str(body['data']['jcsjszList'])), 0, 1) == '['",
       "message": "str(body['msg'])",
       "error": "获取校历与作息失败",
       "outputs": [
@@ -211,14 +212,14 @@
         ],
         [
           "calWeeks",
-          "let zl = filter(body['data']['zclist'], fn(z) { int(z['zc']) > 0 }); len(zl) > 0 ? int(zl[len(zl) - 1]['zc']) : 20"
+          "let zl = filter(body['data']['zclist'], fn(z) { let s = trim(str(pick(z, ['zc']))); regexFirst(s, '^[0-9]+$', 0) != '' && int(s) > 0 }); len(zl) > 0 ? int(filter(zl, fn(z) { len(filter(zl, fn(y) { int(pick(y, ['zc'])) > int(pick(z, ['zc'])) })) == 0 })[0]['zc']) : 20"
         ]
       ]
     },
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/admin/xsd/kwglXsdKscx/getKspc?xnxq=' + curTerm",
+        "url": "site + '/admin/xsd/kwglXsdKscx/getKspc?xnxq=' + curTerm",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
@@ -240,11 +241,11 @@
       "action": "同步学期课表",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/admin/xsd/pkgl/xskb/sdpkkbList?xnxq=' + curTerm + '&xhid=' + kbXhid + '&xqdm=' + kbXqdm + '&zdzc=&zxzc=&xskbxslx=0'",
+        "url": "site + '/admin/xsd/pkgl/xskb/sdpkkbList?xnxq=' + curTerm + '&xhid=' + kbXhid + '&xqdm=' + kbXqdm + '&zdzc=&zxzc=&xskbxslx=0'",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
-          "Referer": "trim(baseUrl) + '/admin/xsd/pkgl/xskb/queryKbForXsd'"
+          "Referer": "site + '/admin/xsd/pkgl/xskb/queryKbForXsd'"
         }
       },
       "once": true,
@@ -254,7 +255,7 @@
       "totalWeeks": "calWeeks",
       "startDate": "calStartDate",
       "maxSections": "12",
-      "timeSlots": "map(filter(calData['jcsjszList'], fn(j) { int(j['jc']) >= 1 && int(j['jc']) <= 12 }), fn(j) { {number: int(j['jc']), start: padStart(str(j['kssj']), 5, '0'), end: padStart(str(j['jssj']), 5, '0')} })",
+      "timeSlots": "map(filter(calData['jcsjszList'], fn(j) { let s = trim(str(pick(j, ['jc']))); regexFirst(s, '^[0-9]+$', 0) != '' && int(s) >= 1 && int(s) <= 12 }), fn(j) { {number: int(pick(j, ['jc'])), start: clockTime(pick(j, ['kssj'])), end: clockTime(pick(j, ['jssj']))} })",
       "rows": "largestRows(body)",
       "row": {
         "name": "stripTags(str(pick(row, ['kcmc'])))",
@@ -262,12 +263,12 @@
         "group": "stripTags(str(pick(row, ['jxbmc'])))",
         "teacher": "stripTags(str(pick(row, ['tmc'])))",
         "room": "stripTags(str(pick(row, ['croommc'])))",
-        "day": "int(pick(row, ['xingqi']))",
-        "sections": "let p = int(pick(row, ['djc'])); [p, p]",
+        "day": "let d = trim(str(pick(row, ['xingqi']))); regexFirst(d, '^[1-7]$', 0) != '' ? int(d) : 0",
+        "sections": "let s = trim(str(pick(row, ['djc']))); regexFirst(s, '^[0-9]+$', 0) != '' ? [int(s), int(s)] : null",
         "weeks": "weekRanges(pick(row, ['zcstr', 'zc']))",
         "note": "stripTags(str(pick(row, ['kcxz'])))"
       },
-      "check": "str(body['ret']) == '0'",
+      "check": "body != null && body != str(body) && str(pick(body, ['ret'])) == '0'",
       "message": "str(body['msg'])",
       "error": "课表查询失败，请稍后重试"
     },
@@ -278,13 +279,13 @@
       "action": "查询成绩",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/admin/xsd/xsdcjcx/xsdQueryXscjList?fxbz=0&gridtype=jqgrid&page.size=200&page.pn=1'",
+        "url": "site + '/admin/xsd/xsdcjcx/xsdQueryXscjList?fxbz=0&gridtype=jqgrid&page.size=200&page.pn=1'",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
         }
       },
-      "check": "str(body['ret']) == '0'",
+      "check": "body != null && body != str(body) && str(pick(body, ['ret'])) == '0'",
       "message": "str(body['msg'])",
       "error": "成绩查询失败，请稍后重试",
       "rows": "largestRows(body)",
@@ -334,13 +335,13 @@
       "action": "查询考试安排",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/admin/xsd/kwglXsdKscx/ajaxXsksList?xnxq=' + curTerm + '&pcid=' + examBatch + '&gridtype=jqgrid&page.size=200&page.pn=1'",
+        "url": "site + '/admin/xsd/kwglXsdKscx/ajaxXsksList?xnxq=' + curTerm + '&pcid=' + examBatch + '&gridtype=jqgrid&page.size=200&page.pn=1'",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
         }
       },
-      "check": "str(body['ret']) == '0'",
+      "check": "body != null && body != str(body) && str(pick(body, ['ret'])) == '0'",
       "message": "str(body['msg'])",
       "error": "考试安排查询失败，请稍后重试",
       "rows": "largestRows(body)",
@@ -368,5 +369,8 @@
         }
       ]
     }
-  ]
+  ],
+  "defs": {
+    "site": "regexReplace(trim(baseUrl), '/+$', '')"
+  }
 }
