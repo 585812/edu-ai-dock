@@ -3,7 +3,7 @@
   "id": "gdut",
   "name": "广东工业大学教务",
   "description": "广东工业大学教学管理系统（jxfw.gdut.edu.cn）：使用统一身份认证学号密码自动登录，一次请求同步整学期课表（含开学日期与作息时间），支持成绩查询与考试安排。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "maintainer": "社区贡献者",
   "category": "school",
   "fields": [
@@ -27,6 +27,14 @@
       "kind": "url",
       "required": true,
       "default": "https://jxfw.gdut.edu.cn",
+      "group": "教务设置"
+    },
+    {
+      "key": "weeks",
+      "label": "总周数",
+      "kind": "text",
+      "required": false,
+      "default": "20",
       "group": "教务设置"
     }
   ],
@@ -187,6 +195,7 @@
       },
       "once": true,
       "probe": false,
+      "totalWeeks": "let n = trim(str(weeks)); len(regexFirst(n, '^[0-9]{1,2}$', 0)) > 0 && int(n) > 0 ? min(max(int(n), 1), 30) : 20",
       "check": "httpStatus == 200 && contains(body, '学生个人学期课表') && !contains(body, '统一认证中心登录') && (regexFirst(body, 'var\\\\s+kbxx\\\\s*=', 0) != '' || contains(body, '还未开放') || contains(body, '请稍后查询'))",
       "message": "contains(body, '统一认证中心登录') ? '登录状态已失效，请重新同步' : ''",
       "error": "无法读取学期课表页面，请稍后重试",
