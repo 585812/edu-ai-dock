@@ -1318,6 +1318,29 @@
       "path": "packs/gdsspt/standard.json"
     },
     {
+      "id": "gdut",
+      "name": "广东工业大学教务",
+      "description": "广东工业大学教学管理系统（jxfw.gdut.edu.cn）：使用统一身份认证学号密码自动登录，一次请求同步整学期课表（含开学日期与作息时间），支持成绩查询与考试安排。",
+      "version": "1.0.0",
+      "maintainer": "社区贡献者",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gdut/standard.json"
+    },
+    {
       "id": "git_edu",
       "name": "贵州理工学院教务",
       "description": "贵州理工学院综合教务管理系统（超星私有化）：统一身份认证 CAS 自动登录，按校历与作息同步整学期课表，支持成绩与考试安排查询。校外访问需先连接学校 aTrust 零信任 VPN。",
