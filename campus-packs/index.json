@@ -1295,6 +1295,29 @@
       "path": "packs/dlpu_ysxx/standard.json"
     },
     {
+      "id": "gdsspt",
+      "name": "广东松山职业技术学院教务",
+      "description": "广东松山职业技术学院强智教务系统（jsxsd）：点击「前往获取」完成统一身份认证（CAS）登录并导入 Cookie，支持学期课表（自动识别学期与去除（临）（莲）并前置教学楼）、成绩查询与考试安排。",
+      "version": "1.1.0",
+      "maintainer": "mikabuka114514",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gdsspt/standard.json"
+    },
+    {
       "id": "gupt",
       "name": "GUPT Fusion Portal",
       "description": "广东邮电职业技术学院（融合门户 · GUPT教务）：在融合门户用企业微信扫码(或账号)登录后自动进入正方教务，同步学期课表、查询成绩与考试安排。",
