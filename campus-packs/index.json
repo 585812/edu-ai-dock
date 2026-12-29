@@ -1404,6 +1404,29 @@
         }
       ],
       "path": "packs/wfust/standard.json"
+    },
+    {
+      "id": "xmny",
+      "name": "厦门南洋职业学院教务",
+      "description": "厦门南洋职业学院超星教务。网页登录后导入 Cookie，自动读取学生标识和校区，同步学期课表、校历和作息，查询成绩与考试安排。",
+      "version": "1.0.0",
+      "maintainer": "TunTian",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/xmny/standard.json"
     }
   ]
 }
