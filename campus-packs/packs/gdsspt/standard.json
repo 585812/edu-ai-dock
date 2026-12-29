@@ -3,7 +3,7 @@
   "id": "gdsspt",
   "name": "广东松山职业技术学院教务",
   "description": "广东松山职业技术学院强智教务系统（jsxsd）：点击「前往获取」完成统一身份认证（CAS）登录并导入 Cookie，支持学期课表（自动识别学期与去除（临）（莲）并前置教学楼）、成绩查询与考试安排。",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "maintainer": "mikabuka114514",
   "category": "school",
   "fields": [
@@ -42,7 +42,8 @@
   ],
   "defs": {
     "jsBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/jsxsd(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/jsxsd' : u + '/jsxsd'",
-    "defaultTerm": "let id = trim(str(xnxqid)); id != '' ? id : academicTerm(today())['id']"
+    "defaultTerm": "let id = trim(str(xnxqid)); id != '' ? id : academicTerm(today())['id']",
+    "termOverride": "''"
   },
   "prepare": [
     {
@@ -62,7 +63,7 @@
       "outputs": [
         [
           "termId",
-          "let id = trim(str(xnxqid)); let sel = regexFirst(str(body), '(?is)<select[^>]*id=\"xnxq01id\"[^>]*>([\\\\s\\\\S]*?)</select>', 1); let opt = regexFirst(sel, '(?is)<option[^>]*selected[^>]*value=\"([^\"]+)\"', 1); let opt2 = regexFirst(sel, '(?is)<option[^>]*value=\"([^\"]+)\"[^>]*selected', 1); id != '' ? id : (len(opt) > 0 ? opt : (len(opt2) > 0 ? opt2 : defaultTerm))"
+          "let id = trim(str(xnxqid)); let ov = trim(str(termOverride)); let sel = regexFirst(str(body), '(?is)<select[^>]*id=\"xnxq01id\"[^>]*>([\\\\s\\\\S]*?)</select>', 1); let opt = regexFirst(sel, '(?is)<option[^>]*selected[^>]*value=\"([^\"]+)\"', 1); let opt2 = regexFirst(sel, '(?is)<option[^>]*value=\"([^\"]+)\"[^>]*selected', 1); id != '' ? id : (ov != '' ? ov : (len(opt) > 0 ? opt : (len(opt2) > 0 ? opt2 : defaultTerm)))"
         ],
         [
           "kbjcmsid",
@@ -123,7 +124,7 @@
       "message": "contains(str(finalUrl), 'lyuapServer') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
       "error": "无法读取课表，请点击「前往获取」重新登录并导入 Cookie",
       "fallback": {
-        "candidates": "let cur = trim(str(xnxqid)); len(cur) > 0 ? [] : map([-1, 1, -2], fn(n) { {'xnxqid': academicTerm(today(), n)['id']} })",
+        "candidates": "let cur = trim(str(xnxqid)); len(cur) > 0 ? [] : map(filter([0, -1, 1, -2], fn(n) { academicTerm(today(), n)['id'] != termId }), fn(n) { {'termOverride': academicTerm(today(), n)['id']} })",
         "maxTries": 3
       }
     },
