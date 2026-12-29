@@ -114,7 +114,7 @@
         "outputs": [
           [
             "loginSalt",
-            "body"
+            "trim(body)"
           ]
         ],
         "error": "未能获取青果登录校验参数，请稍后重试"
