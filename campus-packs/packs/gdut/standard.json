@@ -37,10 +37,10 @@
     "loginUrl": "authBase + '/authserver/login?service=' + urlEncode(loginService)",
     "aesChars": "'ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678'",
     "inputValue": "fn(html, name) { let tag = regexFirst(html, '<input[^>]*' + name + '[^>]*>', 0); let raw = regexFirst(tag, 'value\\\\s*=\\\\s*([^\\\\s>]+)', 1); replace(replace(raw, '\"', ''), \"'\", '') }",
-    "termCode": "let t = academicTerm(today(), 0, 2, 8); str(t['year']) + (t['number'] == 1 ? '01' : '02')",
-    "prevTermCode": "let t = academicTerm(today(), 0, 2, 8); t['number'] == 1 ? str(t['year'] - 1) + '02' : str(t['year']) + '01'",
+    "termCode": "let d = today(); let y = int(substring(d, 0, 4)); let m = int(substring(d, 5, 7)); let autumn = m >= 7 || m <= 1; let sy = autumn ? (m <= 1 ? y - 1 : y) : y - 1; str(sy) + (autumn ? '01' : '02')",
+    "prevTermCode": "let t = termCode; let half = takeLast(t, 2); let y = int(substring(t, 0, 4)); half == '01' ? str(y - 1) + '02' : str(y) + '01'",
     "parseSections": "fn(raw) {\n  let text = replace(replace(trim(str(raw)), '第', ''), '节', '');\n  let noSpace = regexReplace(text, '\\\\s+', '');\n  let comma = regexReplace(noSpace, '[，、]', ',');\n  let norm = regexReplace(comma, '[—~－至到]', '-');\n  let compact = len(norm) == 4 && len(regexFirst(norm, '^\\\\d{4}$', 0)) > 0;\n  let c1 = compact ? int(substring(norm, 0, 2)) : 0;\n  let c2 = compact ? int(substring(norm, 2, 4)) : 0;\n  let p = sections(norm, '');\n  let s = regexFirst(norm, '^\\\\d{1,2}$', 1);\n  compact ? [c1, c2] : (p != null ? p : (len(s) > 0 ? [int(s), int(s)] : []))\n}",
-    "weekList": "fn(raw) { let ws = map(filter(split(trim(str(raw)), ','), fn(x) { len(regexFirst(trim(x), '^[0-9]+$', 0)) > 0 }), fn(x) { int(trim(x)) }); filter(range(1, 31), fn(w) { has(ws, w) }) }"
+    "weekList": "fn(raw) { let ws = weekRanges(regexReplace(trim(str(raw)), '\\\\s+', ',')); filter(range(1, 31), fn(w) { has(ws, w) }) }"
   },
   "login": {
     "attempts": 1,
@@ -126,11 +126,11 @@
         "outputs": []
       }
     ],
-    "success": "contains(finalUrl, 'jxfw.gdut.edu.cn') && contains(body, '注销')",
-    "stop": "let m = trim(stripTags(regexFirst(body, 'id\\s*=\\s*\"showErrorTip\"[^>]*>([\\s\\S]*?)</span>', 1))); len(m) > 0 || contains(body, '验证码') || contains(body, '锁定') || contains(body, '冻结')",
-    "message": "let m = trim(stripTags(regexFirst(body, 'id\\s*=\\s*\"showErrorTip\"[^>]*>([\\s\\S]*?)</span>', 1))); len(m) > 0 ? m : (contains(body, '验证码') ? '登录需要验证码，请先在浏览器登录一次教务系统后重试' : '')",
+    "success": "contains(finalUrl, jxfwBase) && contains(body, '注销')",
+    "stop": "let msgs = map(regexAll(body, \"id\\\\s*=\\\\s*\\\"showErrorTip\\\"[^>]*>([\\\\s\\\\S]*?)</span>\", 1), fn(x) { trim(stripTags(x)) }); let m = join(filter(msgs, fn(x) { len(x) > 0 }), ' '); len(m) > 0 || contains(body, '锁定') || contains(body, '冻结')",
+    "message": "let msgs = map(regexAll(body, \"id\\\\s*=\\\\s*\\\"showErrorTip\\\"[^>]*>([\\\\s\\\\S]*?)</span>\", 1), fn(x) { trim(stripTags(x)) }); join(filter(msgs, fn(x) { len(x) > 0 }), ' ')",
     "error": "统一身份认证失败，请检查学号与密码是否正确",
-    "sessionExpired": "httpStatus == 401 || contains(body, '统一认证中心登录')"
+    "sessionExpired": "httpStatus == 401 || contains(body, '统一认证中心登录') || contains(body, 'pwdEncryptSalt') || contains(str(finalUrl), 'authserver/login')"
   },
   "prepare": [
     {
@@ -153,13 +153,13 @@
           ]
         ]
       },
-      "check": "httpStatus == 200 && body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '[' && len(body) > 1 && body[1] != null && substring(trim(str(body[1])), 0, 1) == '[' && len(body[1]) > 0 && body[1][0] != null && body[1][0]['rq'] != null",
+      "check": "httpStatus == 200 && body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '[' && len(body) > 1 && body[1] != null && substring(trim(str(body[1])), 0, 1) == '[' && len(filter(body[1], fn(d) { substring(trim(str(d)), 0, 1) == '{' && str(d['xqmc']) == '1' && len(trim(str(d['rq']))) > 0 })) > 0",
       "message": "contains(body, '统一认证中心登录') ? '登录状态已失效，请重新同步' : ''",
       "error": "无法读取该学期的校历周次，请确认学期已开放",
       "outputs": [
         [
           "semesterStart",
-          "str(body[1][0]['rq'])"
+          "let hit = filter(body[1], fn(d) { substring(trim(str(d)), 0, 1) == '{' && str(d['xqmc']) == '1' && len(trim(str(d['rq']))) > 0 }); len(hit) > 0 ? str(hit[0]['rq']) : ''"
         ]
       ]
     }
@@ -187,13 +187,13 @@
       },
       "once": true,
       "probe": false,
-      "check": "httpStatus == 200 && contains(body, '学生个人学期课表') && !contains(body, '统一认证中心登录')",
+      "check": "httpStatus == 200 && contains(body, '学生个人学期课表') && !contains(body, '统一认证中心登录') && (regexFirst(body, 'var\\\\s+kbxx\\\\s*=', 0) != '' || contains(body, '还未开放') || contains(body, '请稍后查询'))",
       "message": "contains(body, '统一认证中心登录') ? '登录状态已失效，请重新同步' : ''",
       "error": "无法读取学期课表页面，请稍后重试",
       "term": "termCode",
       "startDate": "semesterStart",
-      "maxSections": "12",
-      "timeSlots": "[{'number': 1, 'start': '08:30', 'end': '09:15'}, {'number': 2, 'start': '09:20', 'end': '10:05'}, {'number': 3, 'start': '10:25', 'end': '11:10'}, {'number': 4, 'start': '11:15', 'end': '12:00'}, {'number': 5, 'start': '13:50', 'end': '14:35'}, {'number': 6, 'start': '14:40', 'end': '15:25'}, {'number': 7, 'start': '15:30', 'end': '16:15'}, {'number': 8, 'start': '16:30', 'end': '17:15'}, {'number': 9, 'start': '17:20', 'end': '18:05'}, {'number': 10, 'start': '18:30', 'end': '19:15'}, {'number': 11, 'start': '19:20', 'end': '20:05'}, {'number': 12, 'start': '20:10', 'end': '20:55'}]",
+      "maxSections": "14",
+      "timeSlots": "[{'number': 1, 'start': '08:30', 'end': '09:15'}, {'number': 2, 'start': '09:20', 'end': '10:05'}, {'number': 3, 'start': '10:25', 'end': '11:10'}, {'number': 4, 'start': '11:15', 'end': '12:00'}, {'number': 5, 'start': '13:50', 'end': '14:35'}, {'number': 6, 'start': '14:40', 'end': '15:25'}, {'number': 7, 'start': '15:30', 'end': '16:15'}, {'number': 8, 'start': '16:30', 'end': '17:15'}, {'number': 9, 'start': '17:20', 'end': '18:05'}, {'number': 10, 'start': '18:30', 'end': '19:15'}, {'number': 11, 'start': '19:20', 'end': '20:05'}, {'number': 12, 'start': '20:10', 'end': '20:55'}, {'number': 13, 'start': '21:00', 'end': '21:45'}, {'number': 14, 'start': '21:50', 'end': '22:35'}]",
       "rows": "let m = regexFirst(body, 'var\\s+kbxx\\s*=\\s*(\\[[\\s\\S]*?\\]);', 1);\nlet items = map(regexAll(m, '\\{[^{}]*\\}', 0), fn(o) {\n  {\n    kcmc: trim(regexFirst(o, '\"kcmc\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    kcbh: trim(regexFirst(o, '\"kcbh\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    jcdm2: trim(regexFirst(o, '\"jcdm2\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    zcs: trim(regexFirst(o, '\"zcs\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    xq: trim(regexFirst(o, '\"xq\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    jxcdmcs: trim(regexFirst(o, '\"jxcdmcs\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    teaxms: trim(regexFirst(o, '\"teaxms\"\\s*:\\s*\"([^\"]*)\"', 1))\n  }\n});\nfilter(items, fn(r) { len(r['kcmc']) > 0 && len(regexFirst(r['xq'], '^[1-7]$', 0)) > 0 && len(weekList(r['zcs'])) > 0 && len(parseSections(r['jcdm2'])) == 2 })",
       "row": {
         "name": "str(row['kcmc'])",
@@ -258,7 +258,7 @@
       "pagination": {
         "size": 60,
         "maxPages": 10,
-        "total": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let v = trim(str(b['total'])); len(regexFirst(v, '^[0-9]+$', 0)) > 0 ? int(v) : 0"
+        "total": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let v = trim(str(b['total'])); len(regexFirst(v, '^[0-9]{1,18}$', 0)) > 0 ? int(v) : 0"
       },
       "rowTitle": "trim(str(pick(row, ['kcmc'])))",
       "columns": [
@@ -343,7 +343,7 @@
       "pagination": {
         "size": 60,
         "maxPages": 5,
-        "total": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let v = trim(str(b['total'])); len(regexFirst(v, '^[0-9]+$', 0)) > 0 ? int(v) : 0"
+        "total": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let v = trim(str(b['total'])); len(regexFirst(v, '^[0-9]{1,18}$', 0)) > 0 ? int(v) : 0"
       },
       "rowTitle": "trim(str(pick(row, ['kcmc'])))",
       "columns": [
