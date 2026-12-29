@@ -1318,6 +1318,29 @@
       "path": "packs/gdsspt/standard.json"
     },
     {
+      "id": "git_edu",
+      "name": "贵州理工学院教务",
+      "description": "贵州理工学院综合教务管理系统（超星私有化）：统一身份认证 CAS 自动登录，按校历与作息同步整学期课表，支持成绩与考试安排查询。校外访问需先连接学校 aTrust 零信任 VPN。",
+      "version": "1.0.0",
+      "maintainer": "HaoZai000",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/git_edu/standard.json"
+    },
+    {
       "id": "gupt",
       "name": "GUPT Fusion Portal",
       "description": "广东邮电职业技术学院（融合门户 · GUPT教务）：在融合门户用企业微信扫码(或账号)登录后自动进入正方教务，同步学期课表、查询成绩与考试安排。",
