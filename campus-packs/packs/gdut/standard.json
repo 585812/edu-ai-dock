@@ -48,7 +48,8 @@
     "termCode": "let d = today(); let y = int(substring(d, 0, 4)); let m = int(substring(d, 5, 7)); let autumn = m >= 7 || m <= 1; let sy = autumn ? (m <= 1 ? y - 1 : y) : y - 1; str(sy) + (autumn ? '01' : '02')",
     "prevTermCode": "let t = termCode; let half = takeLast(t, 2); let y = int(substring(t, 0, 4)); half == '01' ? str(y - 1) + '02' : str(y) + '01'",
     "parseSections": "fn(raw) {\n  let text = replace(replace(trim(str(raw)), '第', ''), '节', '');\n  let noSpace = regexReplace(text, '\\\\s+', '');\n  let comma = regexReplace(noSpace, '[，、]', ',');\n  let norm = regexReplace(comma, '[—~－至到]', '-');\n  let compact = len(norm) == 4 && len(regexFirst(norm, '^\\\\d{4}$', 0)) > 0;\n  let c1 = compact ? int(substring(norm, 0, 2)) : 0;\n  let c2 = compact ? int(substring(norm, 2, 4)) : 0;\n  let p = sections(norm, '');\n  let s = regexFirst(norm, '^\\\\d{1,2}$', 1);\n  compact ? [c1, c2] : (p != null ? p : (len(s) > 0 ? [int(s), int(s)] : []))\n}",
-    "weekList": "fn(raw) { let ws = weekRanges(regexReplace(trim(str(raw)), '\\\\s+', ',')); filter(range(1, 31), fn(w) { has(ws, w) }) }"
+    "weekList": "fn(raw) { let ws = weekRanges(regexReplace(trim(str(raw)), '\\\\s+', ',')); filter(range(1, 31), fn(w) { has(ws, w) }) }",
+    "weeks": "'20'"
   },
   "login": {
     "attempts": 1,
