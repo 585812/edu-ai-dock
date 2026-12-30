@@ -1280,6 +1280,40 @@
       "path": "packs/cqwu/standard.json"
     },
     {
+      "id": "ahmu",
+      "name": "安徽医科大学教务",
+      "description": "安徽医科大学教务系统（树维 EAMS）：在教务网页通过统一身份认证登录后导入 Cookie（点“前往获取”自动读取），自动读取当前学年学期、整学期课表、开学日期与总周数，支持全学期成绩查询、考试安排查询与学分进度查询。仅校园网可访问，校外需先登录学校 WebVPN（webvpn.ahmu.edu.cn）。",
+      "version": "1.0.0",
+      "maintainer": "社区贡献者",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        },
+        {
+          "id": "credits",
+          "title": "学分进度"
+        }
+      ],
+      "path": "packs/ahmu/standard.json",
+      "extension": {
+        "version": "1.0.0",
+        "path": "packs/ahmu/extension.json",
+        "capabilities": [
+          "classrooms"
+        ]
+      }
+    },
+    {
       "id": "dlpu_ysxx",
       "name": "大连工业大学艺术与信息工程学院",
       "description": "大连工业大学艺术与信息工程学院强智教务（jsxsd）适配：学号 + 密码自动登录，按教学周历同步整学期课表与学期考试安排；课表按各大节独立显示，不合并相邻课程。",
