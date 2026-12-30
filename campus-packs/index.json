@@ -1559,6 +1559,29 @@
       "path": "packs/xmny/standard.json"
     },
     {
+      "id": "xyvtc",
+      "name": "信阳职业技术学院教务",
+      "description": "信阳职业技术学院正方 V9 教务系统：学号密码自动登录，自动推断当前学年学期并按校历与节次作息同步整学期课表，支持全学期成绩与考试安排查询。",
+      "version": "1.0.0",
+      "maintainer": "社区贡献者",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/xyvtc/standard.json"
+    },
+    {
       "id": "zjgsu",
       "name": "浙江工商大学教务",
       "description": "通过学校统一身份认证或教务账号登录正方新教务后导入教务 Cookie，自动识别当前学期并依据校历同步学期课表，查询成绩和考试安排。会话过期后需重新登录并导入。",
