@@ -42,7 +42,9 @@
   ],
   "defs": {
     "jsBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/jsxsd(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/jsxsd' : u + '/jsxsd'",
-    "defaultTerm": "let id = trim(str(xnxqid)); id != '' ? id : academicTerm(today())['id']"
+    "defaultTerm": "let id = trim(str(xnxqid)); id != '' ? id : academicTerm(today())['id']",
+    "xnxqid": "''",
+    "weeks": "'18'"
   },
   "prepare": [
     {
@@ -66,7 +68,7 @@
         ],
         [
           "kbjcmsid",
-          "let k1 = regexFirst(str(body), '(?is)<li[^>]*class=[\"\\'][^\"\\']*layui-this[^\"\\']*[\"\\'][^>]*data-value=[\"\\']([^\"\\']+)[\"\\'][^>]*name=[\"\\']kbjcmsid[\"\\']', 1); let k2 = regexFirst(str(body), '(?is)<li[^>]*data-value=[\"\\']([^\"\\']+)[\"\\'][^>]*name=[\"\\']kbjcmsid[\"\\']', 1); len(k1) > 0 ? k1 : k2"
+          "let k1 = regexFirst(str(body), '(?is)<li[^>]*class=[\"\\'][^\"\\']*layui-this[^\"\\']*[\"\\'][^>]*data-value=[\"\\']([^\"\\']+)[\"\\'][^>]*name=[\"\\']kbjcmsid[\"\\']', 1); let k2 = regexFirst(str(body), '(?is)<li[^>]*data-value=[\"\\']([^\"\\']+)[\"\\'][^>]*name=[\"\\']kbjcmsid[\"\\']', 1); let k3 = regexFirst(str(body), '(?is)<li[^>]*name=[\"\\']kbjcmsid[\"\\'][^>]*data-value=[\"\\']([^\"\\']+)[\"\\']', 1); len(k1) > 0 ? k1 : (len(k2) > 0 ? k2 : k3)"
         ]
       ]
     }
@@ -118,7 +120,7 @@
         "day": "int(pick(row, ['day']))",
         "weeks": "row['weeks']"
       },
-      "check": "httpStatus == 200 && contains(str(body), 'id=\"timetable\"')",
+      "check": "httpStatus == 200 && (contains(str(body), 'id=\"timetable\"') || contains(str(body), \"id='timetable'\"))",
       "message": "contains(str(finalUrl), 'lyuapServer') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
       "error": "无法读取课表，请点击「前往获取」重新登录并导入 Cookie"
     },
@@ -157,7 +159,7 @@
         "raw": true,
         "acceptHttpError": true
       },
-      "rows": "let tbl = regexFirst(str(body), '(?is)<table[^>]*id=\"dataList\"[^>]*>([\\\\s\\\\S]*?)</table>', 1);\nlet trs = regexAll(tbl, '(?is)<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1);\nflatMap(trs, fn(tr) {\n  let tds = map(regexAll(tr, '(?is)<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(x) { trim(regexReplace(stripTags(x), '\\\\s+', ' ')) });\n  len(tds) >= 14 && len(tds[3]) > 0 && tds[3] != '课程名称' && !contains(tds[3], '未查询到') && !contains(tds[3], '合计') ? [{\n    term: tds[1], code: tds[2], name: tds[3], score: tds[4], flag: tds[5],\n    credits: tds[6], hours: tds[7], gpa: tds[8], retakeTerm: tds[9],\n    examMethod: tds[10], examType: tds[11], attribute: tds[12], type: tds[13]\n  }] : []\n})",
+      "rows": "let tbl = regexFirst(str(body), '(?is)<table[^>]*id=[\"\\']dataList[\"\\'][^>]*>([\\\\s\\\\S]*?)</table>', 1);\nlet trs = regexAll(tbl, '(?is)<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1);\nflatMap(trs, fn(tr) {\n  let tds = map(regexAll(tr, '(?is)<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(x) { trim(regexReplace(stripTags(x), '\\\\s+', ' ')) });\n  len(tds) >= 14 && len(tds[3]) > 0 && tds[3] != '课程名称' && !contains(tds[3], '未查询到') && !contains(tds[3], '合计') ? [{\n    term: tds[1], code: tds[2], name: tds[3], score: tds[4], flag: tds[5],\n    credits: tds[6], hours: tds[7], gpa: tds[8], retakeTerm: tds[9],\n    examMethod: tds[10], examType: tds[11], attribute: tds[12], type: tds[13]\n  }] : []\n})",
       "columns": [
         {
           "label": "成绩",
@@ -200,7 +202,7 @@
           "key": "examType"
         }
       ],
-      "check": "httpStatus == 200 && (contains(str(body), 'id=\"dataList\"') || contains(str(body), '课程名称') || contains(str(body), '未查询到数据'))",
+      "check": "httpStatus == 200 && (contains(str(body), 'id=\"dataList\"') || contains(str(body), \"id='dataList'\") || contains(str(body), '课程名称') || contains(str(body), '未查询到数据'))",
       "message": "contains(str(finalUrl), 'lyuapServer') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
       "error": "查询失败，请检查 Cookie 是否失效后重试"
     },
@@ -231,7 +233,7 @@
         "raw": true,
         "acceptHttpError": true
       },
-      "rows": "let tbl = regexFirst(str(body), '(?is)<table[^>]*id=\"dataList\"[^>]*>([\\\\s\\\\S]*?)</table>', 1);\nlet trs = regexAll(tbl, '(?is)<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1);\nflatMap(trs, fn(tr) {\n  let tds = map(regexAll(tr, '(?is)<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(x) { trim(regexReplace(stripTags(x), '\\\\s+', ' ')) });\n  len(tds) >= 12 && len(tds[5]) > 0 && tds[5] != '课程名称' && !contains(tds[5], '未查询到') && !contains(tds[5], '合计') ? [{\n    campus: tds[1], examCampus: tds[2], session: tds[3], code: tds[4],\n    name: tds[5], teacher: tds[6], time: tds[7], location: tds[8],\n    seat: tds[9], ticket: tds[10], note: tds[11]\n  }] : []\n})",
+      "rows": "let tbl = regexFirst(str(body), '(?is)<table[^>]*id=[\"\\']dataList[\"\\'][^>]*>([\\\\s\\\\S]*?)</table>', 1);\nlet trs = regexAll(tbl, '(?is)<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1);\nflatMap(trs, fn(tr) {\n  let tds = map(regexAll(tr, '(?is)<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(x) { trim(regexReplace(stripTags(x), '\\\\s+', ' ')) });\n  len(tds) >= 12 && len(tds[5]) > 0 && tds[5] != '课程名称' && !contains(tds[5], '未查询到') && !contains(tds[5], '合计') ? [{\n    campus: tds[1], examCampus: tds[2], session: tds[3], code: tds[4],\n    name: tds[5], teacher: tds[6], time: tds[7], location: tds[8],\n    seat: tds[9], ticket: tds[10], note: tds[11]\n  }] : []\n})",
       "columns": [
         {
           "label": "时间",
@@ -269,7 +271,7 @@
           "key": "note"
         }
       ],
-      "check": "httpStatus == 200 && (contains(str(body), 'id=\"dataList\"') || contains(str(body), '课程名称') || contains(str(body), '未查询到数据'))",
+      "check": "httpStatus == 200 && (contains(str(body), 'id=\"dataList\"') || contains(str(body), \"id='dataList'\") || contains(str(body), '课程名称') || contains(str(body), '未查询到数据'))",
       "message": "contains(str(finalUrl), 'lyuapServer') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
       "error": "查询失败，请检查 Cookie 是否失效后重试"
     }
