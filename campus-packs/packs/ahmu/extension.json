@@ -102,15 +102,15 @@
           ],
           [
             "roomApplyTimeType",
-            "len(trim(str(query['sections']))) > 0 ? '0' : '1'"
+            "let p = split(trim(str(query['sections'])), '-'); len(p) == 2 && len(trim(p[0])) > 0 && len(trim(p[1])) > 0 ? '0' : '1'"
           ],
           [
             "timeBegin",
-            "let p = split(trim(str(query['sections'])), '-'); len(trim(str(query['sections']))) > 0 && len(p) == 2 ? trim(p[0]) : '08:00'"
+            "let p = split(trim(str(query['sections'])), '-'); len(p) == 2 && len(trim(p[0])) > 0 && len(trim(p[1])) > 0 ? trim(p[0]) : '08:00'"
           ],
           [
             "timeEnd",
-            "let p = split(trim(str(query['sections'])), '-'); len(trim(str(query['sections']))) > 0 && len(p) == 2 ? trim(p[1]) : '22:00'"
+            "let p = split(trim(str(query['sections'])), '-'); len(p) == 2 && len(trim(p[0])) > 0 && len(trim(p[1])) > 0 ? trim(p[1]) : '22:00'"
           ],
           [
             "pageNo",
@@ -121,7 +121,8 @@
             "str(pageSize)"
           ]
         ],
-        "raw": true
+        "raw": true,
+        "acceptHttpError": true
       },
       "check": "len(regexFirst(body, 'pageInfo\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+\\s*\\)', 0)) > 0",
       "message": "len(regexFirst(body, 'id=\"loginForm\"', 0)) > 0 ? '教务登录状态已失效：请重新登录教务并导入 Cookie' : ''",
